@@ -2,17 +2,17 @@
   {
     "name": "Tachiyomi: CopyManga",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.87.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.88.apk",
     "lang": "zh",
-    "code": 87,
-    "version": "1.6.87",
+    "code": 88,
+    "version": "1.6.88",
     "nsfw": 1,
     "sources": [
       {
         "id": "6696312508930833206",
         "lang": "zh",
         "name": "拷贝漫画",
-        "baseUrl": "https://www.copy3000.com"
+        "baseUrl": "https://www.copy5000.com"
       }
     ]
   },
@@ -36,10 +36,10 @@
   {
     "name": "Tachiyomi: BaoziManhuaPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.baozimanhuaplus",
-    "apk": "tachiyomi-zh.baozimanhuaplus-v1.6.6.apk",
+    "apk": "tachiyomi-zh.baozimanhuaplus-v1.6.7.apk",
     "lang": "zh",
-    "code": 6,
-    "version": "1.6.6",
+    "code": 7,
+    "version": "1.6.7",
     "nsfw": 0,
     "sources": [
       {
@@ -53,10 +53,10 @@
   {
     "name": "Tachiyomi: ManwaYuPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.manwayuplus",
-    "apk": "tachiyomi-zh.manwayuplus-v1.6.10.apk",
+    "apk": "tachiyomi-zh.manwayuplus-v1.6.11.apk",
     "lang": "zh",
-    "code": 10,
-    "version": "1.6.10",
+    "code": 11,
+    "version": "1.6.11",
     "nsfw": 1,
     "sources": [
       {

@@ -24,7 +24,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
   </a>
 
 <!-- module:copymanga:start -->
-## 拷貝漫畫 v1.6.87
+## 拷貝漫畫 v1.6.88
 
 > Info
 + 需要支援 extension API 1.6 的閱讀器
@@ -32,8 +32,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 支持獲取拷貝／熱辣源站書櫃漫畫選項（需登入，此功能方便使用者遷移在拷貝中收藏的漫畫）
 
 > Update
-+ 版本升級至 1.6
-+ 新增copy5000域名
++ 更新WebView默認域名使用copy5000
 <!-- module:copymanga:end -->
 <!-- module:vomicmh:start -->
 ## vomic漫 v1.6.4
@@ -50,7 +49,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 更新到1.6
 <!-- module:vomicmh:end -->
 <!-- module:manwayuplus:start -->
-## 漫蛙2 v1.6.10
+## 漫蛙2 v1.6.11
 
 > Info
 + 支援圖源多線路切換
@@ -58,11 +57,10 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 免登入支援源站所有作品
 
 > Update
-+ 版本升級至 1.6
-+ 優化圖片載入失敗的問題
++ 優化封面載入失敗的問題
 <!-- module:manwayuplus:end -->
 <!-- module:baozimanhuaplus:start -->
-## 包子漫畫 v1.6.6
+## 包子漫畫 v1.6.7
 
 > Info
 + 支援熱門漫畫／最新更新漫畫
@@ -71,11 +69,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 修復無法正常瀏覽最後一章的問題
 
 > Update
-+ 版本升級至 1.6
-+ 刪除並更新有問題的域名
-+ 預設 API 域名改為 tw.webmota.com
-+ 修正隨機 CDN 選擇，排除模式值與目前無法連線的節點
-+ 遇到 HTTP 404 時提示切換 API 域名至 tw.webmota.com
++ 新增畫質選擇設定
 <!-- module:baozimanhuaplus:end -->
 <!-- module:hipmh:start -->
 ## 嬉皮漫畫 v1.6.1
