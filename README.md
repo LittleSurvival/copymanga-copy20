@@ -24,7 +24,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
   </a>
 
 <!-- module:copymanga:start -->
-## 拷貝漫畫 v1.6.88
+## 拷貝漫畫 v1.6.89
 
 > Info
 + 需要支援 extension API 1.6 的閱讀器
@@ -32,7 +32,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 支持獲取拷貝／熱辣源站書櫃漫畫選項（需登入，此功能方便使用者遷移在拷貝中收藏的漫畫）
 
 > Update
-+ 更新WebView默認域名使用copy5000
++ 新增章末吐槽載入上限，預設 40 則
 <!-- module:copymanga:end -->
 <!-- module:vomicmh:start -->
 ## vomic漫 v1.6.4
@@ -60,7 +60,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 優化封面載入失敗的問題
 <!-- module:manwayuplus:end -->
 <!-- module:baozimanhuaplus:start -->
-## 包子漫畫 v1.6.7
+## 包子漫畫 v1.6.8
 
 > Info
 + 支援熱門漫畫／最新更新漫畫
@@ -69,7 +69,7 @@ Tachiyomi/Mihon等系列的中文漫畫書源，現已支持拷貝漫畫/vomic/�
 + 修復無法正常瀏覽最後一章的問題
 
 > Update
-+ 新增畫質選擇設定
++ 修復舊章節圖片讀取與順序問題
 <!-- module:baozimanhuaplus:end -->
 <!-- module:hipmh:start -->
 ## 嬉皮漫畫 v1.6.1

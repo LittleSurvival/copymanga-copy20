@@ -2,10 +2,10 @@
   {
     "name": "Tachiyomi: CopyManga",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.88.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.89.apk",
     "lang": "zh",
-    "code": 88,
-    "version": "1.6.88",
+    "code": 89,
+    "version": "1.6.89",
     "nsfw": 1,
     "sources": [
       {
@@ -36,10 +36,10 @@
   {
     "name": "Tachiyomi: BaoziManhuaPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.baozimanhuaplus",
-    "apk": "tachiyomi-zh.baozimanhuaplus-v1.6.7.apk",
+    "apk": "tachiyomi-zh.baozimanhuaplus-v1.6.8.apk",
     "lang": "zh",
-    "code": 7,
-    "version": "1.6.7",
+    "code": 8,
+    "version": "1.6.8",
     "nsfw": 0,
     "sources": [
       {
