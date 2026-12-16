@@ -11,8 +11,18 @@ from pr_feedback import Problem, report
 ROOTS = {"core", "lib", "src"}
 
 
+def extension_test(path):
+    parts = path.split("/")
+    if len(parts) >= 4 and parts[0] in {"src", "example"} and parts[3].casefold() == "tests":
+        return Problem(path, "書源的 tests/ 只保留在本機", "請將測試檔移出 PR，改在 PR 說明驗證結果")
+    return None
+
+
 def scope_problems(paths):
     for path in sorted(set(paths)):
+        if problem := extension_test(path):
+            yield problem
+            continue
         parts = path.split("/")
         if (len(parts) < 2 or parts[0] not in ROOTS or "\\" in path
                 or any(part in {"", ".", ".."} for part in parts)):

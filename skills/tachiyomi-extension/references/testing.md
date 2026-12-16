@@ -22,13 +22,15 @@ java -jar gradle/wrapper/gradle-wrapper.jar :example:zh:htmlexample:lintKotlin :
 java -jar gradle/wrapper/gradle-wrapper.jar :example:all:restexample:lintKotlin :example:all:restexample:assembleDebug
 ```
 
-**自己的書源**　把任務換成 `:src:<lang>:<source>:<task>`。例如嬉皮漫畫已有維護者提供的測試，可以一起執行。
+**自己的書源**　把任務換成 `:src:<lang>:<source>:<task>`。以嬉皮漫畫為例，執行下列指令檢查格式並建置。
 
 ```sh
-java -jar gradle/wrapper/gradle-wrapper.jar :src:zh:hipmh:lintKotlin :src:zh:hipmh:assembleDebug :src:zh:hipmh:testDebugUnitTest
+java -jar gradle/wrapper/gradle-wrapper.jar :src:zh:hipmh:lintKotlin :src:zh:hipmh:assembleDebug
 ```
 
-看到 `BUILD SUCCESSFUL` 後，在模組的 `build/outputs/apk/debug/` 確認產生 APK。只有已有測試的模組才需加 `testDebugUnitTest`。任務顯示 `NO-SOURCE` 代表沒有測試可跑。建置成功後仍需在閱讀器確認功能。
+看到 `BUILD SUCCESSFUL` 後，在模組的 `build/outputs/apk/debug/` 確認產生 APK，接著在閱讀器確認功能。
+
+書源的 `tests/` 由 Git 忽略，不會隨倉庫下載。若本機已有測試及對應設定，可另外執行 `testDebugUnitTest`。任務顯示 `NO-SOURCE` 代表沒有測試可跑。PR 禁止提交 `tests/` 或新增測試設定，請在 PR 說明驗證結果。
 
 ## 2. 在測試裝置載入
 

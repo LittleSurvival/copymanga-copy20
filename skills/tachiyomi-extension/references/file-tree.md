@@ -35,7 +35,7 @@ src/<lang>/<source>/
 - 每個 `src/` 書源的更新紀錄與 `build.gradle` 同層，檔名為 `changelog.md`。保留維護者的內容，格式見[發布紀錄](modules.md#更新紀錄)。`example/` 範例免附。
 - 自訂 manifest 和執行期資產按需加入。[沿用其他書庫的來源 ID](modules.md#沿用其他書庫的-id) 時可在模組根目錄選填 `UPSTREAM.md`。引入外部程式碼或資源時須保留[原授權要求的聲明](modules.md#圖示manifest-和歸屬)。
 - 同一個 PR 可以同時修改 `core/`、`lib/` 和 `src/`，也可以修改多個書源。根目錄檔案與其他目錄禁止變更，包括刪除與改名。改動共用庫時請依[共用庫 PR 審查流程](libraries.md)檢查呼叫端。
-- 社群書源 PR 不接受貢獻者自帶的測試程式、測試資料或測試建置設定。保留專案既有測試，勿加入 `tests/`、test source sets 或測試依賴。交付前核對 PR 差異，僅回報驗證結果。
+- `src/<lang>/<source>/tests/` 只放本機測試，Git 會忽略它。強制加入測試檔、改名搬入或新增測試依賴與測試目錄設定都會被 PR 檢查拒絕。交付前核對 PR 差異，僅回報驗證結果。
 
 - `<SourceName>.kt` 負責 Mihon 生命週期、請求與解析協調、client 組裝。
 - `Constants.kt` 放固定 metadata、preference keys、enum options。不要放會變動的 response state。
