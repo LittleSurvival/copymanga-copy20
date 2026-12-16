@@ -61,4 +61,3 @@ def check_remote():
 
 if __name__ == "__main__":
     raise SystemExit(check_remote())
-# Temporary PR path validation.
