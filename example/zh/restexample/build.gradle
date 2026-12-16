@@ -1,0 +1,17 @@
+ext {
+    extId = 2701297617106775339
+    extAppName = 'REST Demo'
+    extBaseUrl = 'https://example.invalid/zh'
+    extName = 'REST Demo'
+    extClass = '.RestExample'
+    extLang = 'zh'
+    extVersionCode = 1
+    isNsfw = false
+}
+
+apply from: "$rootDir/common.gradle"
+
+// Teaching modules never produce repository releases.
+androidComponents.beforeVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    variant.enable = false
+}

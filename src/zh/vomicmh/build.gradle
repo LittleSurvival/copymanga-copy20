@@ -1,0 +1,17 @@
+ext {
+    extId = 3001986353
+    extAppName = 'vomic漫+'
+    extName = 'VomicMHPlus'
+    extClass = '.VomicMHPlus'
+    extLang = 'zh'
+    extVersionCode = 4
+    extBaseUrl = 'https://vomicmh.com/'
+    isNsfw = false
+}
+
+apply from: "$rootDir/common.gradle"
+
+dependencies {
+    implementation(project(':lib:textinterceptor'))
+    implementation(project(':lib:chineseutils'))
+}

@@ -1,0 +1,6 @@
+# Shared code and its review process.
+/lib/                           @LittleSurvival
+/core/                          @LittleSurvival
+/.github/CODEOWNERS             @LittleSurvival
+/.github/workflows/             @LittleSurvival
+/.github/scripts/               @LittleSurvival

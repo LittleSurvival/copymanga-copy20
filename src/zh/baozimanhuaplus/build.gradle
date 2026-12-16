@@ -1,0 +1,25 @@
+ext {
+    extId = 4654438345013653772
+    extAppName = '包子漫画Plus'
+    extName = 'BaoziManhuaPlus'
+    extClass = '.BaoziManhuaPlus'
+    extLang = 'zh'
+    extVersionCode = 8
+    extBaseUrl = 'https://tw.webmota.com/'
+    isNsfw = false
+}
+
+apply from: "$rootDir/common.gradle"
+
+android.sourceSets.test {
+    java.srcDirs = ['tests/kotlin']
+    resources.srcDirs = ['tests/resources']
+}
+
+dependencies {
+    implementation(project(':lib:textinterceptor'))
+    implementation(project(':lib:chineseutils'))
+    implementation(project(':lib:baoziantiwatermarktool'))
+    testImplementation(libs.junit)
+    testImplementation(libs.bundles.common)
+}

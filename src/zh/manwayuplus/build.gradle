@@ -1,0 +1,23 @@
+ext {
+    extId = 1506592945012434101
+    extAppName = '漫蛙2Plus'
+    extName = 'ManwaYuPlus'
+    extClass = '.ManwaYuPlus'
+    extLang = 'zh'
+    extVersionCode = 11
+    extBaseUrl = 'https://manwari.cc/'
+    isNsfw = true
+}
+
+apply from: "$rootDir/common.gradle"
+
+android.sourceSets.test {
+    java.srcDirs = ['tests/kotlin']
+}
+
+dependencies {
+    implementation(project(':lib:chineseutils'))
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp)
+    testRuntimeOnly(libs.kotlin.stdlib)
+}

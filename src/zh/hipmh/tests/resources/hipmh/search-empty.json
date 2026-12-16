@@ -1,0 +1,11 @@
+{
+  "code": 200,
+  "message": "ok",
+  "data": {
+    "data": [],
+    "page": 1,
+    "page_size": 20,
+    "total": 0,
+    "total_pages": 1
+  }
+}

@@ -1,0 +1,135 @@
+# 建立模組、入口與多語來源
+
+## 選擇一個可執行範例
+
+在倉庫根目錄的 [example/](../../../example/) 選一個接近目標網站的模組。同步 Gradle 後，四個範例會出現在 `:example:zh` 和 `:example:all` 下。建置指令、安裝與操作結果見[如何驗證書源](testing.md)。
+
+| 目錄 | 先看哪個檔案 | 接著讀 |
+|---|---|---|
+| [example/zh/htmlexample](../../../example/zh/htmlexample/) | [HtmlExample.kt](../../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlExample.kt) | HtmlParser.kt，觀察 DOM 和下一頁 |
+| [example/zh/restexample](../../../example/zh/restexample/) | [RestExample.kt](../../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/RestExample.kt) | api/dto 的 Catalogue、ComicDetail、ChapterContent |
+| [example/all/htmlexample](../../../example/all/htmlexample/) | [HtmlExampleFactory.kt](../../../example/all/htmlexample/src/eu/kanade/tachiyomi/extension/all/htmlexample/HtmlExampleFactory.kt)、[sources.json](../../../example/all/htmlexample/sources.json) | 本模組的 HtmlExample 與解析器 |
+| [example/all/restexample](../../../example/all/restexample/) | [RestExampleFactory.kt](../../../example/all/restexample/src/eu/kanade/tachiyomi/extension/all/restexample/RestExampleFactory.kt)、[sources.json](../../../example/all/restexample/sources.json) | 本模組的 RestExample 與 DTO |
+
+各範例的 build.gradle 直接套用根目錄 common.gradle，停用 release variant。每個目錄都提供五種圖示和完整 Kotlin 程式。只需要讀自己選的模組。建置仍使用本倉庫的 Gradle、core 與版本目錄。
+
+## 單語 build.gradle
+
+正式模組放 `src/zh/<source>/`。以下示範如何把範例移植到正式建置。名稱、ID、網址和內容分級必須換成實際值，不重用示範 ID。
+
+```groovy
+ext {
+    extId = 2701297617106775339
+    extAppName = 'REST Demo'
+    extName = 'RestDemo'
+    extClass = '.RestExample'
+    extLang = 'zh'
+    extVersionCode = 1
+    extBaseUrl = 'https://example.invalid/zh'
+    isNsfw = false
+}
+
+apply from: "$rootDir/common.gradle"
+```
+
+`extName` 用羅馬字，`extAppName` 和 `extBaseUrl` 對照執行期名稱及公開網址。`extClass` 指到能以無參數建構的入口。`extLang` 等於目錄名。`extVersionCode` 是 APK 版號，新來源填 1。移植到真站時，依實際目錄修正 package 與 imports，移除範例停用 release 的 beforeVariants 區塊與 DemoInterceptor，替換主機及協定，再按下方規則選擇來源 ID。
+
+## 怎麼查 Gradle 的 libs
+
+參考其他書源時，先到 [Keiyoushi 的 gradle/libs.versions.toml](https://github.com/keiyoushi/extensions-source/blob/main/gradle/libs.versions.toml) 查 `libs.*` 對應的 Maven 座標，再用[本專案的版本目錄](../../../gradle/libs.versions.toml)找同一個模組。例如 `com.squareup.okhttp3:okhttp` 在上游叫 `libs.okhttp.core`，在這裡叫 `libs.okhttp`。它和 [keiyoushi/extensions-lib](https://github.com/keiyoushi/extensions-lib) 都已包含在本專案的 `libs.bundles.common`，由 [common.gradle](../../../common.gradle) 統一引入。
+
+## 選擇來源 ID
+
+| 情況 | 怎麼決定 ID |
+|---|---|
+| 全新書源 | 用 [exId_calculator.py](../../../.github/scripts/exId_calculator.py) 計算預設值。 |
+| 從其他書源倉庫移植同一個來源 | 可沿用對方已發布的 ID，也可在 `UPSTREAM.md` 選填來源說明。 |
+| 本倉庫已發布的書源 | 保留現有 ID。改名、換網域或重新計算得到不同數字，都不構成換 ID 的理由。 |
+
+### 沿用其他書庫的 ID
+
+先在上游發布的 `index.min.json` 找到對應套件，再核對 `sources[]` 的 `name`、`lang`、`baseUrl` 和 `id`。確認是同站、同語言，舊作品與章節網址仍能使用。核對本倉庫是否已有其他來源使用這個 ID，若有衝突先交由維護者確認。
+
+以下數字和站名只供示範。把上游 ID 原樣傳入 `--published-id`，讀取輸出的 `Source ID`。即使它與 `Default ID` 不同，仍採用前者。
+
+```sh
+python .github/scripts/exId_calculator.py --name "Example Reader" --lang zh --published-id 712345678901234567
+```
+
+- 單語書源在 `build.gradle` 寫 `extId = 712345678901234567`，Kotlin 寫 `override val id: Long = 712345678901234567L`。
+- 多語書源每種語言分開核對。將每個 ID 以十進位字串寫入 `sources.json`，Factory 建立的各個 Source 也須回傳對應數值。不要拿 `all` 當成來源語言。
+
+如需留下移植紀錄，可在 `build.gradle` 旁建立 `UPSTREAM.md`。以下是選填範例，使用時換成實際的固定版本連結。
+
+```md
+## 沿用的來源 ID
+
+- 上游為 https://github.com/<owner>/<repo>/blob/<commit>/index.min.json
+- 原書源 Example Reader（zh），ID 為 712345678901234567
+- 保留 ID 以延續原書庫的收藏。已核對原有作品和章節網址。
+- 僅沿用 ID，沒有引入上游程式碼。
+```
+
+有做相容性驗證才寫驗證結果。若也採用程式碼或資源，可在這裡補充採用的檔案和修改摘要。
+
+## ID 寫在哪裡
+
+APK 套件由語言目錄和模組名決定。每個 `HttpSource` 有自己的 Long ID。Mihon 預設取 `name.lowercase()/lang/versionId` 的 UTF-8 MD5 前八個位元組，按大端序合成整數並清除最高位。只將名稱轉小寫，空白仍有意義。`versionId` 預設 1，更新 APK 不改它。參見 [HttpSource](https://github.com/mihonapp/mihon/blob/e432937015fd6a8ba91f9cfec4e1692e6a265c3c/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt#L94-L98)。
+
+```text
+python .github/scripts/exId_calculator.py --name "REST Demo" --lang zh
+python .github/scripts/exId_calculator.py --name "vomic漫+" --lang zh --published-id 3001986353
+python .github/scripts/exId_calculator.py --name "Multi REST Demo" --lang zh --lang en --base-url "https://example.invalid/{lang}"
+```
+
+第一行將同一數字寫到 Gradle extId 和 Kotlin `override val id: Long`，Kotlin 加 L。第二行同時列出預設值與應保留的歷史 ID。舊源先核對正式索引、程式與原設定，絕不只因重算結果不同就換 ID。第三行輸出可貼入下方 sources.json 的陣列。若各語言名稱不同，逐筆用實際名稱計算。
+
+## 多語 build.gradle、Factory.kt、sources.json
+
+正式多語來源放 `src/all/<source>/`。build.gradle 保留 extName、extVersionCode、isNsfw 及 common.gradle，把 extLang 設成 `'all'`，extClass 改成 `'.RestExampleFactory'`。單筆 extId、extAppName、extBaseUrl 由模組根目錄的 `sources.json` 取代。
+
+在 `RestExampleFactory.kt` 引入 `eu.kanade.tachiyomi.source.Source` 與 `SourceFactory`。每種語言建立獨立的來源實例。主類別建構子接收 lang、name、id，交給 ApiRepo 選主機或路徑，偏好、登入和游標依來源 ID 隔離。
+
+```kotlin
+class RestExampleFactory : SourceFactory {
+    override fun createSources(): List<Source> = listOf(
+        RestExample("zh", "Multi REST Demo", 2399373382620492197L),
+        RestExample("en", "Multi REST Demo", 5875166274756559673L),
+    )
+}
+```
+
+```json
+[
+  {"id":"2399373382620492197","lang":"zh","name":"Multi REST Demo","baseUrl":"https://example.invalid/zh"},
+  {"id":"5875166274756559673","lang":"en","name":"Multi REST Demo","baseUrl":"https://example.invalid/en"}
+]
+```
+
+每筆必須與 Factory 回傳的執行期 id、lang、name、baseUrl 相符。ID 用十進位字串避免 JSON 數字精度損失。`all` 是 APK 的語言標記，範例實際來源為 zh 和 en。只切換簡繁顯示時保留單一中文來源。
+
+發布流程會自動辨識 `src/<lang>/<source>/build.gradle`。多語模組放在 `src/all/<source>/`，不必登記清單。不可直接將已發布的 `zh` 模組移到 `all`，這會改變套件名。
+
+## 圖示、manifest 和歸屬
+
+- `res/mipmap-<density>/ic_launcher.png` 使用有權使用的方形圖示，mdpi 到 xxxhdpi 分別輸出 48、72、96、144、192 px，檔名相同。
+- `AndroidManifest.xml` 只有額外需求才建立。基本形式為 `<manifest xmlns:android="http://schemas.android.com/apk/res/android" />`。共用 manifest 已宣告入口及 API 版本。加入深層連結前確認實際接收 Activity、主機及路徑，建置後檢查合併結果。
+- `assets/` 放執行時真的會讀取的靜態檔或授權聲明。移植程式碼或資源前，先確認原授權允許再散布。
+
+**授權和來源說明**
+
+`UPSTREAM.md` 和額外的來源連結可選填。散布採用 [Apache License 2.0 第 4 條](https://www.apache.org/licenses/LICENSE-2.0) 的程式碼或 APK 時，須隨附授權全文，在修改過的檔案顯著標示變更，並在散布的原始碼中保留適用的著作權、專利、商標與歸屬聲明。若上游附有 `NOTICE`，衍生作品須以可讀形式保留其中適用的歸屬內容。其他授權依各自條款處理。
+
+## 更新紀錄
+
+每個正式書源都要在 `build.gradle` 旁提供 `changelog.md`，例如 `src/zh/hipmh/changelog.md`。保留既有站點說明，按下列順序各寫一個非空區段，使用 UTF-8 和 LF。
+
+新書源的 `extVersionCode` 必須為 `1`。既有書源只在維護者授權發布時手動改為 `repo` 分支 `index.min.json` 中相同套件的 `code + 1`。手動發布可選 `all` 或單一書源，例如 `zh/copymanga`。任何同版、降版或跳版都會停止整批發布，流程不會代改版號。`example/` 不會發布。
+
+```text
+> Info
++ 支援的功能或使用限制
+
+> Update
++ 這一版使用者能感受到的變化
+```

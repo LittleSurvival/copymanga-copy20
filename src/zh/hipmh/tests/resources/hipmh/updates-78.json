@@ -1,0 +1,60 @@
+{
+  "code": 200,
+  "message": "ok",
+  "data": {
+    "page": 78,
+    "per_page": 18,
+    "total": 1394,
+    "total_pages": 78,
+    "items": [
+      {
+        "mid": "bTo2NjE4-chuan-yue-cheng-guai-wu-tai-zi-de-fu-ren-6610",
+        "title": "穿越成怪物太子的夫人",
+        "vertical_image_url": "/kk/vertical/chuan-yue-cheng-guai-wu-tai-zi-de-fu-ren-6610-Y2h1YW4teXVlLWNoZW5nLWd1YWktd3UtdGFpLXppLWRlLWZ1LXJlbi02NjEw.webp",
+        "updated_at": "2026-02-07T16:17:45.832949Z"
+      },
+      {
+        "mid": "bTo3OTcw-cong-shi-bing-dao-jun-zhu-7963",
+        "title": "从士兵到君主",
+        "vertical_image_url": "/kk/vertical/cong-shi-bing-dao-jun-zhu-7963-Y29uZy1zaGktYmluZy1kYW8tanVuLXpodS03OTYz.webp",
+        "updated_at": "2026-02-07T15:46:53.205071Z"
+      },
+      {
+        "mid": "bToxMzU5Nw-lve-duo-hun-yin-13590",
+        "title": "掠夺婚姻",
+        "vertical_image_url": "/kk/vertical/lve-duo-hun-yin-13590-bHZlLWR1by1odW4teWluLTEzNTkw.webp",
+        "updated_at": "2026-02-07T15:39:45.677749Z"
+      },
+      {
+        "mid": "bTo5MzEy-zhe-ge-hun-fan-zheng-ye-yao-wan-dan-9305",
+        "title": "这个婚反正也要完蛋",
+        "vertical_image_url": "/kk/vertical/zhe-ge-hun-fan-zheng-ye-yao-wan-dan-9305-emhlLWdlLWh1bi1mYW4temhlbmcteWUteWFvLXdhbi1kYW4tOTMwNQ.webp",
+        "updated_at": "2026-02-07T14:50:03.783196Z"
+      },
+      {
+        "mid": "bToyOTY0-bao-hu-wo-fang-da-da-2957",
+        "title": "保护我方大大",
+        "vertical_image_url": "/kk/vertical/bao-hu-wo-fang-da-da-2957-YmFvLWh1LXdvLWZhbmctZGEtZGEtMjk1Nw.webp",
+        "updated_at": "2026-02-07T14:30:25.520994Z"
+      },
+      {
+        "mid": "bTo2NTcz-ba-zhe-ge-hun-wo-bu-jie-6565",
+        "title": "爸，这个婚我不结！",
+        "vertical_image_url": "/kk/vertical/ba-zhe-ge-hun-wo-bu-jie-6565-YmEtemhlLWdlLWh1bi13by1idS1qaWUtNjU2NQ.webp",
+        "updated_at": "2026-02-07T13:49:36.045864Z"
+      },
+      {
+        "mid": "bTo2NjA3-xian-ba-di-di-cang-qi-lai-6600",
+        "title": "先把弟弟藏起来",
+        "vertical_image_url": "/kk/vertical/xian-ba-di-di-cang-qi-lai-6600-eGlhbi1iYS1kaS1kaS1jYW5nLXFpLWxhaS02NjAw.webp",
+        "updated_at": "2026-02-07T13:42:10.890051Z"
+      },
+      {
+        "mid": "bTo4Nw-guai-qi-shi-lu-81",
+        "title": "怪奇实录",
+        "vertical_image_url": "/kk/vertical/guai-qi-shi-lu-81-Z3VhaS1xaS1zaGktbHUtODE.webp",
+        "updated_at": "2026-02-07T12:55:19.819736Z"
+      }
+    ]
+  }
+}

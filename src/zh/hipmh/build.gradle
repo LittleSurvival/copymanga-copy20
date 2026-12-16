@@ -1,0 +1,23 @@
+ext {
+    extId = 10879178251255350
+    extAppName = '嬉皮漫畫'
+    extName = 'HipManga'
+    extClass = '.HipManga'
+    extLang = 'zh'
+    extVersionCode = 1
+    extBaseUrl = 'https://m.hipmh.com'
+    isNsfw = true
+}
+
+apply from: "$rootDir/common.gradle"
+
+android.sourceSets.test {
+    java.srcDirs = ['tests/kotlin', 'tests/java']
+    resources.srcDirs = ['tests/resources']
+}
+
+dependencies {
+    implementation(project(':lib:chineseutils'))
+    testImplementation(libs.junit)
+    testImplementation(libs.bundles.common)
+}

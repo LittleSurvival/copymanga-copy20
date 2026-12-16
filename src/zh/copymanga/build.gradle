@@ -1,0 +1,17 @@
+ext {
+    extId = 6696312508930833206
+    extAppName = '拷贝漫画'
+    extName = 'CopyManga'
+    extClass = '.CopyManga'
+    extLang = 'zh'
+    extVersionCode = 89
+    extBaseUrl = 'https://www.copy5000.com'
+    isNsfw = true
+}
+
+apply from: "$rootDir/common.gradle"
+
+dependencies {
+    implementation(project(':lib:textinterceptor'))
+    implementation(project(':lib:chineseutils'))
+}

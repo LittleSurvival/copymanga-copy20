@@ -1,0 +1,14 @@
+[
+  {
+    "id": "685626291005565190",
+    "lang": "zh",
+    "name": "Multi HTML Demo",
+    "baseUrl": "https://example.invalid/zh"
+  },
+  {
+    "id": "6283409047640770122",
+    "lang": "en",
+    "name": "Multi HTML Demo",
+    "baseUrl": "https://example.invalid/en"
+  }
+]

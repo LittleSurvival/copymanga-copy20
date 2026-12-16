@@ -1,0 +1,236 @@
+name: Publish extensions
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Action to perform
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - check-key
+          - publish
+      module:
+        description: "all, a source name or lang/module (e.g. zh/copymanga)"
+        type: string
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-copymanga-copy20
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      build_matrix: ${{ steps.plan.outputs.build_matrix }}
+      fingerprint: ${{ steps.subscription.outputs.fingerprint }}
+      subscription_sha: ${{ steps.subscription.outputs.subscription_sha }}
+    steps:
+      - name: Require the canonical main branch
+        if: github.repository != 'LittleSurvival/copymanga-copy20' || github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::請從 LittleSurvival/copymanga-copy20 的 main 分支手動執行發布流程。"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: repo
+          path: publication
+          persist-credentials: false
+
+      - name: Verify subscription and read the signing fingerprint
+        id: subscription
+        run: |
+          fingerprint=$(jq -er '.meta.signingKeyFingerprint' publication/repo.json)
+          python3 -I source/.github/scripts/apk_signing.py --verify-index publication --fingerprint "$fingerprint"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "subscription_sha=$(git -C publication rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Require exactly one versionCode increment for every selected source
+        if: inputs.operation != 'check-key'
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODULE: ${{ inputs.module }}
+        run: |
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 source/.github/scripts/publish_extensions.py plan \
+            --source-root source --target-root publication --module "$MODULE" \
+            --releases "$RUNNER_TEMP/releases.json" --output "$RUNNER_TEMP/plan.json" --github-output "$GITHUB_OUTPUT"
+          {
+            echo "## Publication plan"
+            jq -r '.actions[] | "- \(.metadata.lang)/\(.module) • \(.targetCode) → \(.metadata.version_code) • \(.tag)"' "$RUNNER_TEMP/plan.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.operation == 'publish'
+        with:
+          name: publication-plan
+          path: ${{ runner.temp }}/plan.json
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: plan
+    if: inputs.operation == 'publish' && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.build_matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build without signing credentials
+        env:
+          CI: 'true'
+          MODULE: ${{ matrix.module }}
+          LANG_DIR: ${{ matrix.lang }}
+        run: bash ./gradlew ":src:$LANG_DIR:$MODULE:assembleRelease"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-${{ matrix.lang }}-${{ matrix.module }}
+          path: src/${{ matrix.lang }}/${{ matrix.module }}/build/outputs/apk/release/${{ matrix.apk }}
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: [plan, build]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (inputs.operation == 'check-key' ||
+      (inputs.operation == 'publish' && needs.build.result == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: extension-signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/scripts/apk_signing.py
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.operation == 'publish'
+        with:
+          pattern: unsigned-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/unsigned
+
+      - name: Verify protected key and sign planned APKs
+        env:
+          EXTENSION_KEYSTORE_BASE64: ${{ secrets.EXTENSION_KEYSTORE_BASE64 }}
+          EXTENSION_KEYSTORE_PASSWORD: ${{ secrets.EXTENSION_KEYSTORE_PASSWORD }}
+          FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+          MATRIX: ${{ needs.plan.outputs.build_matrix }}
+          OPERATION: ${{ inputs.operation }}
+        run: |
+          if [[ "$OPERATION" == check-key ]]; then
+            python3 -I .github/scripts/apk_signing.py --fingerprint "$FINGERPRINT" --check-key
+          else
+            python3 -I .github/scripts/apk_signing.py --fingerprint "$FINGERPRINT" --sign "$MATRIX"
+          fi
+          echo "Verified signer SHA-256 • $FINGERPRINT" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.operation == 'publish'
+        with:
+          name: signed-apks
+          path: ${{ runner.temp }}/signed/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [plan, sign]
+    if: inputs.operation == 'publish' && needs.sign.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: repo
+          path: publication
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: publication-plan
+          path: ${{ runner.temp }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-apks
+          path: ${{ runner.temp }}/signed
+
+      - name: Stage changes and verify every published APK
+        env:
+          EXPECTED_BASE: ${{ needs.plan.outputs.subscription_sha }}
+          FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+        run: |
+          if [[ "$(git -C publication rev-parse HEAD)" != "$EXPECTED_BASE" ]]; then
+            echo "::error::建置期間 repo 分支已更新，已停止整批發布。請重新核對索引中的版號後再執行。"
+            exit 1
+          fi
+          python3 source/.github/scripts/publish_extensions.py stage \
+            --source-root source --target-root publication --plan "$RUNNER_TEMP/plan.json" \
+            --built-apks "$RUNNER_TEMP/signed" --release-manifest "$RUNNER_TEMP/manifest.json" \
+            --notes-dir "$RUNNER_TEMP/notes"
+          python3 source/.github/scripts/publish_extensions.py verify \
+            --source-root source --target-root publication --plan "$RUNNER_TEMP/plan.json"
+          python3 -I source/.github/scripts/apk_signing.py --verify-index publication --fingerprint "$FINGERPRINT"
+
+      - name: Update only the repo branch
+        id: commit
+        working-directory: publication
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.json index.min.json apk/ icon/
+          modules=$(jq -r '[.actions[] | "\(.metadata.lang)/\(.module)"] | join(", ")' "$RUNNER_TEMP/plan.json")
+          git commit -m "Publish extension updates: $modules"
+          git push origin HEAD:refs/heads/repo
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Create releases and verify asset digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ steps.commit.outputs.sha }}
+        shell: bash
+        run: |
+          jq -r '.[] | [.tag, .releaseName, .apk, .apkName, .notes] | @tsv' "$RUNNER_TEMP/manifest.json" |
+          while IFS=$'\t' read -r tag title apk name notes; do
+            gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" \
+              --target "$TARGET_SHA" --title "$title" --notes-file "$notes"
+            expected="$(python3 source/.github/scripts/publish_extensions.py sha256 "$apk")"
+            actual="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets |
+              jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest')"
+            test "$actual" = "sha256:$expected" || { echo "Release digest mismatch for $tag"; exit 1; }
+            echo "- $tag • $name • SHA-256 verified" >> "$GITHUB_STEP_SUMMARY"
+          done

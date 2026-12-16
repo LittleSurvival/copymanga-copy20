@@ -1,0 +1,175 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'
+apply plugin: 'kotlinx-serialization'
+apply plugin: 'extension-lint'
+
+assert !ext.has("pkgNameSuffix")
+assert !ext.has("libVersion")
+
+assert extName.chars().max().asInt < 0x180 : "Extension name should be romanized"
+
+// Validate source IDs before compiling. Publication builds its index directly from module metadata.
+def sourceLanguage = project.property("extLang")
+assert sourceLanguage == project.parent.name
+def sourceFile = file("sources.json")
+def indexSources
+if (sourceLanguage == "all") {
+    indexSources = new JsonSlurper().parse(sourceFile, "UTF-8")
+    assert indexSources instanceof List && indexSources.size() >= 2
+    assert indexSources*.lang.toSet().size() >= 2
+} else {
+    assert !sourceFile.exists() : "Only multilingual modules use sources.json"
+    indexSources = [[
+        id: project.property("extId").toString(),
+        lang: sourceLanguage,
+        name: project.property("extAppName"),
+        baseUrl: project.property("extBaseUrl"),
+    ]]
+}
+assert indexSources*.id.toSet().size() == indexSources.size()
+indexSources.each { entry ->
+    assert entry.keySet() == (["id", "lang", "name", "baseUrl"] as Set)
+    assert entry.id instanceof String && entry.id ==~ /[1-9][0-9]{0,18}/ && entry.id.toLong() > 0
+    assert entry.lang instanceof String && entry.lang ==~ /[a-z]{2}(-[A-Za-z0-9]+)*/
+    assert entry.name instanceof String && entry.name.trim()
+    assert entry.baseUrl instanceof String && new URI(entry.baseUrl).scheme in ["https", "http"] && new URI(entry.baseUrl).host
+}
+
+android {
+    compileSdk AndroidConfig.compileSdk
+
+    namespace "eu.kanade.tachiyomi.extension"
+
+    sourceSets {
+        main {
+            manifest.srcFile "AndroidManifest.xml"
+            java {
+                srcDirs = ['src']
+                exclude 'json/**' // Exclude test sources from main source set
+                exclude 'html/**'
+            }
+            res.srcDirs = ['res']
+            assets.srcDirs = ['assets']
+        }
+    }
+
+    defaultConfig {
+        minSdk AndroidConfig.minSdk
+        targetSdk AndroidConfig.targetSdk
+
+        applicationIdSuffix project.parent.name + "." + project.name
+        versionCode extVersionCode
+        versionName "${libs.versions.extensionApi.get()}.$versionCode"
+
+        base {
+            archivesName = "tachiyomi-$applicationIdSuffix-v$versionName"
+        }
+
+        assert extClass.startsWith(".")
+
+        manifestPlaceholders = [
+                appName : "Tachiyomi: $extName",
+                extClass: extClass,
+                nsfw    : project.ext.find("isNsfw") ? 1 : 0,
+                extensionLib: libs.versions.extensionApi.get(),
+        ]
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            vcsInfo.include false
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            if (variant.buildType.name == "release") {
+                outputFileName = "tachiyomi-${project.parent.name}.${project.name}-v${variant.versionName}.apk"
+            }
+        }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    packaging {
+        resources.excludes.add("kotlin-tooling-metadata.json")
+        exclude("license/**")
+        exclude("META-INF/LICENSE*")
+        exclude("META-INF/NOTICE*")
+        exclude("META-INF/*.kotlin_module")
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    afterEvaluate {
+        // Make installDebug always uninstall previous build and then launch Mihon
+        tasks.named("installDebug") {
+            dependsOn("uninstallDebug")
+
+            doLast {
+                // Use adb from Android plugin
+                def adb = android.adbExecutable?.absolutePath ?: android.getAdbExecutable().absolutePath
+
+                // Launch Mihon; if already running it will be brought to front
+                exec {
+                    commandLine adb,
+                            "shell",
+                            "monkey",
+                            "-p", "app.mihon",
+                            "-c", "android.intent.category.LAUNCHER",
+                            "1"
+                }
+            }
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+        optIn.add("kotlinx.serialization.ExperimentalSerializationApi")
+    }
+}
+
+dependencies {
+    implementation(project(":core"))
+    compileOnly(libs.bundles.common)
+}
+
+// Ensure a minimal manifest file exists
+tasks.register("writeManifestFile") {
+    doLast {
+        def manifest = android.sourceSets.getByName("main").manifest
+        if (!manifest.srcFile.exists()) {
+            File tempFile = layout.buildDirectory.get().file("tempAndroidManifest.xml").getAsFile()
+            if (!tempFile.exists()) {
+                tempFile.parentFile.mkdirs()
+                tempFile.withWriter("UTF-8") {
+                    it.write('<?xml version="1.0" encoding="utf-8"?>\n<manifest />\n')
+                }
+            }
+            manifest.srcFile(tempFile.path)
+        }
+    }
+}
+
+// Lint + format wiring
+preBuild.dependsOn(writeManifestFile, lintKotlin)
+if (System.getenv("CI") != "true") {
+    lintKotlin.dependsOn(formatKotlin)
+}

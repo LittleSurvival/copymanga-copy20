@@ -1,0 +1,14 @@
+[
+  {
+    "id": "2399373382620492197",
+    "lang": "zh",
+    "name": "Multi REST Demo",
+    "baseUrl": "https://example.invalid/zh"
+  },
+  {
+    "id": "5875166274756559673",
+    "lang": "en",
+    "name": "Multi REST Demo",
+    "baseUrl": "https://example.invalid/en"
+  }
+]

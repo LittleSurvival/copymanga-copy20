@@ -1,0 +1,90 @@
+{
+  "code": 200,
+  "message": "ok",
+  "data": {
+    "data": [
+      {
+        "id": "bToyOTM1NQ-ren-wu-zhi-shang-zhu-yi-webtoon-3904-21931",
+        "title": "任務至上主義",
+        "slug": "ren-wu-zhi-shang-zhu-yi-webtoon-3904-21931",
+        "vertical_image_url": "/webtoon/vertical/ren-wu-zhi-shang-zhu-yi-webtoon-3904-21931-cmVuLXd1LXpoaS1zaGFuZy16aHUteWktd2VidG9vbi0zOTA0LTIxOTMx.webp",
+        "description": "什麼都不擅長的高中生「金秀賢」，某天在他的眼前竟然出現了任務視窗！\n第一項任務是〔向媽媽道歉〕，完成後得到了獎勵「長高3公分」。\n下一項任務竟然是要跟學校的小太妹接吻?!\n秀賢是否能夠順利完成所有任務，改變自己的人生呢？",
+        "views": 4043,
+        "favorites": 0,
+        "authors": [
+          {
+            "id": 8229,
+            "name": "泰俊漫畫工作室",
+            "role": null
+          }
+        ],
+        "genres": [
+          {
+            "id": 257,
+            "name": "校園",
+            "slug": "xiao-yuan"
+          }
+        ],
+        "status": "completed",
+        "content_rating": "safe",
+        "updated_at": "2026-06-18T18:11:13Z",
+        "alt_titles": [
+          "Quest Supremacism",
+          "Quest Supremacy",
+          "Quest 至上主義",
+          "Supremacía de las misiones",
+          "クエスト至上主義",
+          "퀘스트지상주의",
+          "任务至上主义",
+          "QUESTISM"
+        ]
+      },
+      {
+        "id": "bToyODEyMA-xian-shi-chuang-guan-dongman-2048-18142",
+        "title": "现实闯关",
+        "slug": "xian-shi-chuang-guan-dongman-2048-18142",
+        "vertical_image_url": "/dongman/vertical/xian-shi-chuang-guan-dongman-2048-18142-eGlhbi1zaGktY2h1YW5nLWd1YW4tZG9uZ21hbi0yMDQ4LTE4MTQy.webp",
+        "description": "懦弱少年重生获开挂系统！\n现实游戏逆转人生！\n河道元是校霸们的游戏代打，为了游戏道具，熬夜了一周迎来悲惨的死亡。可是没想到他竟然复活到了一周前？！眼前还出现神奇的“任务弹窗”，并开始给他提出各种离奇的“任务”……河道元到底能否完成所有任务呢？\n",
+        "views": 181,
+        "favorites": 0,
+        "authors": [
+          {
+            "id": 7380,
+            "name": "Joowoon Lee",
+            "role": null
+          },
+          {
+            "id": 7381,
+            "name": "太成",
+            "role": null
+          }
+        ],
+        "genres": [
+          {
+            "id": 75,
+            "name": "少年",
+            "slug": "shao-nian"
+          }
+        ],
+        "status": "ongoing",
+        "content_rating": "safe",
+        "updated_at": "2026-08-21T22:57:21Z",
+        "alt_titles": [
+          "Reality Quest",
+          "Gerçeğin Peşinde",
+          "IRL Quest",
+          "Real Life Quest",
+          "Реалити Квест",
+          "現実クエスト",
+          "現實 Quest",
+          "현실 퀘스트",
+          "현실퀘스트"
+        ]
+      }
+    ],
+    "page": 1,
+    "page_size": 20,
+    "total": 10,
+    "total_pages": 1
+  }
+}

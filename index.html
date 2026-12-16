@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CopyManga Copy20 插件 – 專案概覽與指南</title>
+    <title>CopyManga Copy20 書源與安裝指南</title>
     <style>
         /* CSS variables to keep colours consistent */
         :root {
@@ -126,7 +126,7 @@
 </head>
 <body>
     <header>
-        <h1>CopyManga Copy20 &amp; Tachiyomi</h1>
+        <h1>CopyManga Copy20</h1>
         <p>A modern fork of the stevenyomi/copymanga extension, updated to support the new domain <strong>copy20.com</strong> and compatible with recent Tachiyomi variants.</p>
         <a class="button" href="https://github.com/LittleSurvival/copymanga-copy20" target="_blank" rel="noopener">拜託打顆星星吧 ⭐ ~</a>
     </header>
@@ -134,7 +134,7 @@
         <section id="about">
             <div class="card">
                 <h2><span class="icon">🧩</span> 說明</h2>
-                <p><strong>CopyManga Copy20</strong> 是 <a href="https://github.com/stevenyomi/copymanga" target="_blank">stevenyomi/copymanga</a> 的延伸版，由於原作者已一年以上未更新，敝人基於其插件進行逆向與修補，使擴充套件能夠支援新域名 <strong>copy20.com</strong>，讓使用者能夠繼續從 CopyManga 平台閱讀漫畫。</p>
+                <p><strong>CopyManga Copy20</strong> 從 <a href="https://github.com/stevenyomi/copymanga">stevenyomi/copymanga</a> 延伸而來，現在提供多個中文漫畫書源，適用於 Mihon 和相容閱讀器。</p>
                 <p>該專案正在積極維護中，請考慮為儲存庫加星以表示您的支持！</p>
             </div>
         </section>
@@ -142,15 +142,15 @@
         <section id="usage">
             <div class="card">
                 <h2><span class="icon">🔧</span> 用法</h2>
-                <p>若要在 Tachiyomi 或其分支版本（Tachiyomi J2K、Suwayomi、Tachidesk 等）中安裝 CopyManga Copy20 擴充套件，請按照以下步驟操作：</p>
+                <p>在 Mihon 或相容閱讀器中加入書源倉庫。</p>
                 <ol>
                     <li>
-                        <strong>使用倉庫更新地址。</strong> 在 Tachiyomi 中，打開 <em>瀏覽</em> 選項卡 > <em>擴充套件</em> > 點擊 <em>三點菜單</em> 並選擇 <em>「新增擴充套件倉庫」</em>。將以下 URL 貼到倉庫欄位中：
+                        <strong>使用倉庫更新地址。</strong> 在閱讀器中，打開 <em>瀏覽</em> 選項卡 > <em>擴充套件</em> > 點擊 <em>三點菜單</em> 並選擇 <em>「新增擴充套件倉庫」</em>。將以下 URL 貼到倉庫欄位中：
                         <pre><code>https://raw.githubusercontent.com/LittleSurvival/copymanga-copy20/repo/index.min.json</code></pre>
-                        這會告訴 Tachiyomi 直接從 GitHub 獲取 CopyManga Copy20 擴充套件。
+                        已使用此網址的讀者不必重新訂閱。
                     </li>
                     <li>
-                        <strong>安裝擴充套件。</strong> 新增倉庫後，在擴充套件列表中搜尋「CopyManga Copy20」並點擊「安裝」。擴充套件將會下載並啟用。
+                        <strong>安裝擴充套件。</strong> 新增倉庫後，在擴充套件列表中找到要使用的書源並點擊「安裝」。擴充套件將會下載並啟用。
                     </li>
                     <li>
                         <strong>備用方案：下載 APK。</strong> 如果新增倉庫對您不起作用，您可以從專案的 <a href="https://github.com/LittleSurvival/copymanga-copy20/releases" target="_blank">發布頁面</a> 手動下載 APK 並安裝到您的設備上。
@@ -176,17 +176,8 @@
 
         <section id="updates">
             <div class="card">
-                <h2><span class="icon">🆕</span> 最新更新 v1.4.73</h2>
-                <p>該專案定期更新。目前版本為 <strong>v1.4.73</strong>。近期更新包括：</p>
-                <ul>
-                    <li>新版本與Tachidesk/Suwayomi最新版本兼容。</li>
-                    <li>現已支持熱辣漫畫 (可在插鍵設定更改api域名切換)。</li>
-                    <li>修復拷貝更新導致的解析失敗問題。</li>
-                    <li>拉高搜索限頻，改進搜索被限情況。</li>
-                    <li>增加防範不支持對應功能(例如非Andriod端使用章末吐槽)導致app崩潰的措施。</li>
-                    <li>修復部分移動端存在無法使用WebView登入問題 (目前可能無法支持ios)。</li>
-                    <li>篩選漫畫功能中，添加獲取拷貝/熱辣源站書櫃漫畫選項 (需登入，此功能意在使用戶能方便遷移在拷貝中收藏的漫畫)。</li>
-                </ul>
+                <h2><span class="icon">🆕</span> 書源更新</h2>
+                <p>各書源分開更新。請到 <a href="https://github.com/LittleSurvival/copymanga-copy20/blob/repo/README.md">書源更新紀錄</a> 查看各版本的調整內容，或在 <a href="https://github.com/LittleSurvival/copymanga-copy20/releases">Releases</a> 下載 APK。</p>
             </div>
         </section>
 
