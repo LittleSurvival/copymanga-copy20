@@ -66,7 +66,7 @@ jobs:
         run: |
           {
             echo '## 共用庫引用清單'
-            echo '`core` 影響所有書源和範例。庫刪除或改名時，另核對移除的引用。'
+            echo 'core/ 影響所有書源和範例。庫刪除或改名時，另核對移除的引用。'
             for file in lib/*/build.gradle.kts; do
               [[ -f "$file" ]] || continue
               name=${file%/*}
@@ -77,16 +77,11 @@ jobs:
                 echo "$message"
                 exit 1
               fi
-              printf '\n### `%s`\n\n```text\n%s\n```\n' "$name" "${consumers:-目前沒有書源引用}"
+              printf '\n### %s\n\n' "$name"
+              printf '%s\n' "${consumers:-目前沒有書源引用}" | sed 's/^/    /'
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build sources and examples and run existing unit tests
+      - name: Check Kotlin formatting and build sources and examples
         shell: bash
-        run: |
-          tests=()
-          for file in src/*/*/build.gradle; do
-            module=${file%/*}
-            tests+=(":${module//\//:}:testDebugUnitTest")
-          done
-          python3 .github/scripts/pr_feedback.py android bash ./gradlew --console=plain --continue lintKotlin assembleDebug "${tests[@]}"
+        run: python3 .github/scripts/pr_feedback.py android bash ./gradlew --console=plain --continue lintKotlin assembleDebug

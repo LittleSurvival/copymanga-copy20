@@ -9,7 +9,7 @@ from pathlib import Path
 
 import publish_extensions as pub
 from pr_feedback import Problem, report
-from pr_scope import scope_problems
+from pr_scope import extension_test, scope_problems
 
 ROOT = Path(__file__).resolve().parents[2]
 DENSITIES = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
@@ -61,8 +61,9 @@ def check_module(folder: Path, files: set[str], errors: list[Problem]) -> list[d
 
     for rel in sorted(files):
         path = folder / rel
-        if rel.startswith("tests/"):
-            continue  # Changes to maintainer fixtures are checked against the PR base.
+        if problem := extension_test(path.as_posix()):
+            errors.append(problem)
+            continue
         if not (ROOT / path).stat().st_size:
             errors.append(Problem(str(path), "檔案是空的", "補上實作或移除不需要的檔案"))
         if rel.startswith(prefix):
@@ -93,9 +94,7 @@ def check_contributions(base: str, errors: list[Problem]) -> None:
     paths = list(filter(None, changed))
     errors.extend(scope_problems(paths))
     for path in paths:
-        if re.match(r"^(src|example)/[^/]+/[^/]+/tests/", path):
-            errors.append(Problem(path, "書源 PR 包含測試檔或樣本", "請將該變更移出 PR，在 PR 內說明驗證結果"))
-        elif path.endswith("/build.gradle"):
+        if path.endswith("/build.gradle"):
             diff = git("diff", "-U0", base, "--", path)
             if any(line.startswith("+") and TEST_CONFIG.search(line[1:]) for line in diff.splitlines()):
                 errors.append(Problem(path, "新增了測試依賴或測試目錄設定", "請移除新增的測試設定，保留既有設定"))
@@ -108,7 +107,7 @@ def main() -> int:
     errors = []
     modules = defaultdict(set)
     if git("ls-files", "--cached", "--", ":(top,icase)tests"):
-        errors.append(Problem("tests/", "根目錄 tests/ 不可提交", "請移除根目錄的測試檔，保留書源模組既有測試"))
+        errors.append(Problem("tests/", "根目錄 tests/ 不可提交", "請將測試檔移出 PR，只在本機保留"))
     paths = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src", "example", "lib", "core")
     for item in filter(None, paths.split("\0")):
         path = Path(item)

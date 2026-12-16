@@ -16,7 +16,7 @@
 
 - With JDK 17 and the Android SDK, set `CI=true` to prevent automatic formatting. Run `lintKotlin`, `assembleDebug` and applicable existing tests for each affected module. Gradle loads all four examples by default. They only build Debug APKs.
 - Follow the [testing guide](skills/tachiyomi-extension/references/testing.md) as the environment permits. Report what you verified in the build, reader and live site, including any gaps. Contributors do not submit tests or fixtures.
-- PRs may change any combination of `core/`, `lib/` and `src/`. All other paths, including root files and both sides of renames, are checked by [main's path check](.github/workflows/pr-scope.yml). Keep root `tests/` out of Git.
+- PRs may change any combination of `core/`, `lib/` and `src/`. [The path check on main](.github/workflows/pr-scope.yml) checks both sides of renames and rejects other paths, including root files. Keep root and module `tests/` directories local.
 - Before [PR checks](.github/workflows/pr-check.yml), stage new files and run `python .github/scripts/check_structure.py --base origin/main` against an up-to-date base. Check the diff for unrelated changes and secrets.
 
 ## Releases

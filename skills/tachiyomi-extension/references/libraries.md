@@ -20,7 +20,7 @@ java -jar gradle/wrapper/gradle-wrapper.jar -q :lib:textinterceptor:printDepende
 ## 送出與審查
 
 1. **作者**在 PR 自由說明原因、受影響的書源、相容性及實際驗證結果。若有破壞性變更，在同一個 PR 遷移使用端。移植外部程式碼時，遵守[原授權要求](modules.md#圖示manifest-和歸屬)，可選填 `UPSTREAM.md`。列出未驗證項目，無須上傳測試程式、設定或樣本。
-2. **[PR 檢查](../../../.github/workflows/pr-check.yml)** 列出目前的引用關係，建置共用庫、正式書源和範例的 Debug 版本，執行書源與範例的 Kotlin 格式檢查及正式書源既有的單元測試。這一步不會發布。
+2. **[PR 檢查](../../../.github/workflows/pr-check.yml)** 列出目前的引用關係，建置共用庫、正式書源和範例的 Debug 版本，並檢查 Kotlin 格式。書源的 `tests/` 只留在本機，CI 不依賴這些檔案。這一步不會發布。
 3. **維護者**核對舊呼叫方式、預設值、錯誤處理及各書源的實際行為。例如改動 `textinterceptor` 時，逐一核對使用它的書源能否顯示長文、保留換行，普通圖片是否仍能開啟。驗證方式依[使用者環境](testing.md)調整。
 4. CI 失敗、遺漏呼叫端、授權不明或相容性仍有疑慮時，指出具體檔案、受影響的操作和需要補的證據，請作者修正後重審。確認通過再核准。發布時另行決定哪些書源需要更新版本與 `changelog.md`。
 
