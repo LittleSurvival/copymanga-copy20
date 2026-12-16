@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
-      android: ${{ steps.scope.outputs.android }}
       libraries: ${{ steps.scope.outputs.libraries }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,7 +24,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - name: Check all source and example modules
+      - name: Check all changed paths and module structure
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: python3 .github/scripts/check_structure.py --base "$BASE"
@@ -34,23 +33,19 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/pr_feedback.py workflow go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -oneline
 
-      - name: Select additional Android checks
+      - name: Detect shared library changes
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          git diff --name-only --no-renames "$BASE" HEAD > "$RUNNER_TEMP/changed"
-          if grep -Eq '^(src/|example/|lib/|core/|buildSrc/|gradle/|gradlew|[^/]*\.gradle(\.kts)?$|gradle\.properties$|\.editorconfig$|\.github/workflows/pr-check\.yml$)' "$RUNNER_TEMP/changed"; then
-            echo 'android=true' >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '^(lib|core)/' "$RUNNER_TEMP/changed"; then
+          git diff --name-only --no-renames "$BASE" HEAD -- core lib > "$RUNNER_TEMP/libraries"
+          if [[ -s "$RUNNER_TEMP/libraries" ]]; then
             echo 'libraries=true' >> "$GITHUB_OUTPUT"
           fi
 
   android:
     name: Android build and Kotlin formatting
     needs: architecture
-    if: needs.architecture.outputs.android == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

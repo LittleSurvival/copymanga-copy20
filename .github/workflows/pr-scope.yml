@@ -1,0 +1,47 @@
+name: Verify PR paths from main
+
+on:
+  workflow_run:
+    workflows: ["PR checks"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  scope:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Only use the default branch. Never check out the PR or download its artifacts.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/pr_scope.py
+            /.github/scripts/pr_feedback.py
+
+      - name: Check both sides of every path change from GitHub
+        id: paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/pr_scope.py
+
+      - name: Report the result on the PR commit
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          STATE: ${{ steps.paths.outcome == 'success' && 'success' || 'failure' }}
+        run: |
+          message='PR 僅修改 core/、lib/ 或 src/'
+          if [[ "$STATE" != success ]]; then
+            message='PR 路徑檢查未通過，請查看違規檔案或檢查錯誤'
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f context='PR file scope' -f state="$STATE" -f description="$message" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --silent
