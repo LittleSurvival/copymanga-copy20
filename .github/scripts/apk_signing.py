@@ -45,9 +45,12 @@ def check_identity(tools: Path, apk: Path, package: str, version: str, code: int
 
 
 def verify_certificate(tools: Path, apk: Path, fingerprint: str) -> None:
-    result = run("java", "-jar", tools / "lib/apksigner.jar", "verify", "--print-certs", apk)
-    certificates = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]+)", result.decode(), re.M)
-    require(certificates == [fingerprint], f"Signing certificate mismatch: {apk.name}")
+    # Build Tools 37 changed signer labels. Hash the verified certificate itself.
+    result = run("java", "-jar", tools / "lib/apksigner.jar", "verify", "--print-certs-pem", apk)
+    blocks = re.findall(rb"-----BEGIN CERTIFICATE-----(.*?)-----END CERTIFICATE-----", result, re.S)
+    require(len(blocks) == 1, f"Expected one signing certificate for {apk.name}, found {len(blocks)}")
+    certificate = base64.b64decode(b"".join(blocks[0].split()), validate=True)
+    require(hashlib.sha256(certificate).hexdigest() == fingerprint, f"Signing certificate mismatch: {apk.name}")
     print(f"Verified {apk.name}")
 
 
