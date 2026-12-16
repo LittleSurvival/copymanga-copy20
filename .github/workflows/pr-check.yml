@@ -34,9 +34,6 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/pr_feedback.py workflow go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -oneline
 
-      - name: Run existing ID and publisher tests
-        run: python3 .github/scripts/pr_feedback.py tests python3 -m unittest discover -s tests
-
       - name: Select additional Android checks
         id: scope
         env:

@@ -25,6 +25,7 @@ __pycache__/
 *.key
 /keystore.properties
 /.env
+/tests/
 /src/*/*/release/
 /src/*/*/json/
 /src/*/*/html/

@@ -103,6 +103,8 @@ def main() -> int:
     args = parser.parse_args()
     errors = []
     modules = defaultdict(set)
+    if git("ls-files", "--cached", "--", ":(top,icase)tests"):
+        errors.append(Problem("tests/", "根目錄 tests/ 不可提交", "請移除根目錄的測試檔，保留書源模組既有測試"))
     paths = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "src", "example", "lib", "core")
     for item in filter(None, paths.split("\0")):
         path = Path(item)

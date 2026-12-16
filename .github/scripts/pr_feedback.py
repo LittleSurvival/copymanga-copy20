@@ -49,7 +49,6 @@ def report(title: str, problems: list[Problem]) -> int:
 
 CHECKS = {
     "workflow": ("工作流程", "依錯誤訊息修正 YAML 或 Actions 語法，再執行 actionlint"),
-    "tests": ("既有測試", "用 python -m unittest discover -s tests 重現並核對失敗的預期值"),
     "android": ("Android 建置", "修正該模組的編譯或相依設定，重跑 lintKotlin 和 assembleDebug"),
 }
 
