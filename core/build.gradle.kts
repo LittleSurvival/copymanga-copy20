@@ -28,3 +28,4 @@ kotlin {
 dependencies {
     compileOnly(versionCatalogs.named("libs").findBundle("common").get())
 }
+// Temporary PR path validation.

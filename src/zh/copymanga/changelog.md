@@ -5,3 +5,4 @@
 
 > Update
 + 新增章末吐槽載入上限，預設 40 則
+<!-- Temporary PR path validation. -->
