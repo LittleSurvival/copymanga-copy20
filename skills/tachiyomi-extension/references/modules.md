@@ -15,7 +15,7 @@
 
 ## 單語 build.gradle
 
-正式模組放 `src/zh/<source>/`。以下示範如何把範例移植到正式建置。名稱、ID、網址和內容分級必須換成實際值，不重用示範 ID。
+以中文為例，正式模組放 `src/zh/<source>/`。以下示範如何把範例移植到正式建置。名稱、ID、網址和內容分級必須換成實際值。架構檢查會比對所有正式書源與範例的 ID，直接沿用示範 ID 會被拒絕。
 
 ```groovy
 ext {
@@ -32,7 +32,9 @@ ext {
 apply from: "$rootDir/common.gradle"
 ```
 
-`extName` 用羅馬字，`extAppName` 和 `extBaseUrl` 對照執行期名稱及公開網址。`extClass` 指到能以無參數建構的入口。`extLang` 等於目錄名。`extVersionCode` 是 APK 版號，新來源填 1。移植到真站時，依實際目錄修正 package 與 imports，移除範例停用 release 的 beforeVariants 區塊與 DemoInterceptor，替換主機及協定，再按下方規則選擇來源 ID。
+[中繼資料解析器](../../../.github/scripts/publish_extensions.py)直接讀取 `ext { ... }`。每個欄位單獨一行，字串使用引號，整數和布林值直接填寫，勿改用變數、運算式或行尾註解。`extName` 用羅馬字，`extAppName` 和 `extBaseUrl` 對照執行期名稱及預設公開網址。`extClass` 指到能以無參數建構的入口，`extLang` 等於目錄名。`extVersionCode` 是 APK 版號，新來源填 1。
+
+移植到真站時，依實際目錄修正 package 與 imports，移除範例停用 release 的 `beforeVariants` 區塊與 `DemoInterceptor`，替換主機及協定，再按下方規則選擇來源 ID。
 
 ## 怎麼查 Gradle 的 libs
 
@@ -49,6 +51,8 @@ apply from: "$rootDir/common.gradle"
 ### 沿用其他書庫的 ID
 
 先在上游發布的 `index.min.json` 找到對應套件，再核對 `sources[]` 的 `name`、`lang`、`baseUrl` 和 `id`。確認是同站、同語言，舊作品與章節網址仍能使用。核對本倉庫是否已有其他來源使用這個 ID，若有衝突先交由維護者確認。
+
+本倉庫發布既有單語來源時會保留訂閱索引的舊顯示名稱。例如 `包子漫画+` 對應程式中的 `包子漫画Plus`。請按套件名查索引，核對 ID 和語言，避免只按顯示名稱比對。
 
 以下數字和站名只供示範。把上游 ID 原樣傳入 `--published-id`，讀取輸出的 `Source ID`。即使它與 `Default ID` 不同，仍採用前者。
 
@@ -82,7 +86,7 @@ python .github/scripts/exId_calculator.py --name "vomic漫+" --lang zh --publish
 python .github/scripts/exId_calculator.py --name "Multi REST Demo" --lang zh --lang en --base-url "https://example.invalid/{lang}"
 ```
 
-第一行將同一數字寫到 Gradle extId 和 Kotlin `override val id: Long`，Kotlin 加 L。第二行同時列出預設值與應保留的歷史 ID。舊源先核對正式索引、程式與原設定，絕不只因重算結果不同就換 ID。第三行輸出可貼入下方 sources.json 的陣列。若各語言名稱不同，逐筆用實際名稱計算。
+計算器只輸出結果，不會改檔。第一行用 `Source ID` 的數字填入 Gradle `extId` 和 Kotlin `override val id: Long`，Kotlin 加 `L`。第二行同時列出預設值與應保留的歷史 ID。舊源先核對正式索引、程式與原設定，絕不只因重算結果不同就換 ID。第三行輸出可貼入下方 `sources.json` 的陣列。若各語言名稱不同，逐筆用實際名稱計算。
 
 ## 多語 build.gradle、Factory.kt、sources.json
 
@@ -106,25 +110,28 @@ class RestExampleFactory : SourceFactory {
 ]
 ```
 
-每筆必須與 Factory 回傳的執行期 id、lang、name、baseUrl 相符。ID 用十進位字串避免 JSON 數字精度損失。`all` 是 APK 的語言標記，範例實際來源為 zh 和 en。只切換簡繁顯示時保留單一中文來源。
+`sources.json` 至少要有兩種不同語言。每筆只填 `id`、`lang`、`name`、`baseUrl` 四個非空字串，ID 為不含前導零的正數 `Long`，網址使用 HTTP 或 HTTPS。`all` 是 APK 的語言標記，實例用實際語言，例如 `zh` 和 `en`。只切換簡繁顯示時保留單一中文來源。
+
+逐筆核對 Factory 建立的實例與 `sources.json`。CI 會檢查格式和 ID 唯一性，仍須確認執行期回傳的 ID、語言、名稱和預設網址都相符。
 
 發布流程會自動辨識 `src/<lang>/<source>/build.gradle`。多語模組放在 `src/all/<source>/`，不必登記清單。不可直接將已發布的 `zh` 模組移到 `all`，這會改變套件名。
 
 ## 圖示、manifest 和歸屬
 
 - `res/mipmap-<density>/ic_launcher.png` 使用有權使用的方形圖示，mdpi 到 xxxhdpi 分別輸出 48、72、96、144、192 px，檔名相同。
+- `res/values/public.xml` 用於保留既有的公開資源 ID。維護舊源時沿用原本的 `type`、`name` 和 `id`，可對照[拷貝漫畫的宣告](../../../src/zh/copymanga/res/values/public.xml)。新源無此需求可省略。
 - `AndroidManifest.xml` 只有額外需求才建立。基本形式為 `<manifest xmlns:android="http://schemas.android.com/apk/res/android" />`。共用 manifest 已宣告入口及 API 版本。加入深層連結前確認實際接收 Activity、主機及路徑，建置後檢查合併結果。
 - `assets/` 放執行時真的會讀取的靜態檔或授權聲明。移植程式碼或資源前，先確認原授權允許再散布。
 
 **授權和來源說明**
+
+模組根目錄可放 `LICENSE` 和 `NOTICE`，也接受 `.txt` 或 `.md` 副檔名。前者放授權全文，後者保留適用的原始聲明。若 APK 也要隨附聲明，放入 `assets/` 並核對建置產物。
 
 `UPSTREAM.md` 和額外的來源連結可選填。散布採用 [Apache License 2.0 第 4 條](https://www.apache.org/licenses/LICENSE-2.0) 的程式碼或 APK 時，須隨附授權全文，在修改過的檔案顯著標示變更，並在散布的原始碼中保留適用的著作權、專利、商標與歸屬聲明。若上游附有 `NOTICE`，衍生作品須以可讀形式保留其中適用的歸屬內容。其他授權依各自條款處理。
 
 ## 更新紀錄
 
 每個正式書源都要在 `build.gradle` 旁提供 `changelog.md`，例如 `src/zh/hipmh/changelog.md`。保留既有站點說明，按下列順序各寫一個非空區段，使用 UTF-8 和 LF。
-
-新書源的 `extVersionCode` 必須為 `1`。既有書源只在維護者授權發布時手動改為 `repo` 分支 `index.min.json` 中相同套件的 `code + 1`。手動發布可選 `all` 或單一書源，例如 `zh/copymanga`。任何同版、降版或跳版都會停止整批發布，流程不會代改版號。`example/` 不會發布。
 
 ```text
 > Info
@@ -133,3 +140,13 @@ class RestExampleFactory : SourceFactory {
 > Update
 + 這一版使用者能感受到的變化
 ```
+
+## 版號與手動發布
+
+新書源的 `extVersionCode` 從 `1` 開始。既有書源開 PR 時保留原值，維護者授權發布後才手動設為 `repo` 分支 `index.min.json` 中相同套件的 `code + 1`。PR 通過不代表版號已符合發布條件。
+
+[發布流程](../../../.github/workflows/publish-extensions.yml)只從主倉庫的 `main` 手動執行。`plan` 和 `publish` 可選 `all` 或單一模組，例如 `copymanga` 或 `zh/copymanga`。同名時用完整的 `<lang>/<source>`。流程不會代改版號，任何同版、降版或跳版都會列出原因並停止整批操作。
+
+- `plan` 檢查訂閱資料、版號與來源身分，列出預計發布的項目。
+- `check-key` 核對現有 APK 與簽章金鑰，略過版號檢查，不會建置或發布。
+- `publish` 才會建置、簽章、更新 `repo` 並建立 GitHub Release。`example/` 不參與發布。

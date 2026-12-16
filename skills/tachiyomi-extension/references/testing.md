@@ -1,8 +1,38 @@
 # 如何驗證書源可用
 
-> **以下測試流程僅供參考，實際步驟視使用者的環境而定。** 請依作業系統、開發工具、可用裝置及網路狀況調整指令與驗證方式。若環境有限，先完成能執行的項目，並註明哪些功能尚未驗證。
+## PR 必過檢查
 
-第一次寫源，可以先跑一個 [example/](../../../example/) 熟悉流程，再用自己的書源對照真站。修現有來源時，先記下能重現問題的作品、操作和預期結果，修改後用同一組條件重做。驗證結果寫在回覆或 PR 即可，不要求提交測試程式、測試設定或樣本。
+提交到 `main` 的 PR 只能改 `core/`、`lib/`、`src/`，可以跨目錄、跨書源。新增、修改、刪除、搬移、改名都算，改名會檢查新舊兩條路徑。請將根目錄檔案及其他目錄的變更移出 PR。
+
+[Git 忽略規則](../../../.gitignore)涵蓋根目錄 `tests/`、`src/<lang>/<source>/tests/` 和 `example/<lang>/<source>/tests/`。即使強制加入，PR 仍會被拒絕。測試程式與樣本留在本機，不在書源 `build.gradle` 新增測試依賴或測試目錄設定。保留既有設定。
+
+| GitHub 必過項目 | 檢查內容 |
+|---|---|
+| [Architecture and workflows](../../../.github/workflows/pr-check.yml) | 檢查全部變更路徑、[模組結構](file-tree.md)、書源和範例的 ID 是否重複、正式書源的 `changelog.md`，並用 `actionlint` 驗證工作流程。 |
+| [Android build and Kotlin formatting](../../../.github/workflows/pr-check.yml) | 上一項通過後，用 JDK 17 和 `CI=true` 執行 `lintKotlin assembleDebug`。正式書源與四個範例都要通過。改到 `core/` 或 `lib/` 會先列出[共用庫的引用](libraries.md)。 |
+| [PR file scope](../../../.github/workflows/pr-scope.yml) | 前一個流程結束後，另用 `main` 上的[路徑規則](../../../.github/scripts/pr_scope.py)核對 GitHub 的 PR 檔案清單。它不執行 PR 裡的程式碼。 |
+
+**送出前在本機重現**　先讓工作分支跟上目標倉庫最新的 `main`，將這次要提交的新檔逐一加入 Git。下例假設目標是 `origin/main`。若 `origin` 是自己的 fork，改用指向原倉庫的遠端，例如 `upstream/main`。省略 `--base` 會漏掉 PR 範圍檢查。
+
+```sh
+git status --short
+git diff --name-status --no-renames origin/main
+python .github/scripts/check_structure.py --base origin/main
+```
+
+結構檢查需要 Python 3.11 以上。已安裝 `actionlint` 時可用 `actionlint -oneline` 檢查工作流程。依下節設定 `CI=true` 後，執行 `java -jar gradle/wrapper/gradle-wrapper.jar --console=plain --continue lintKotlin assembleDebug` 重現完整建置。`PR file scope` 由 GitHub 在推送後回報。
+
+未通過時，從 PR 的 Checks 打開失敗項目，依摘要中的「位置、原因、建議修正」處理，再推送到同一個 PR。若 Android 被跳過，先修正架構檢查。CI 不會代跑裝置或真站操作，也不會發布書源。
+
+例如 `HipManga.kt` 出現 `import-ordering`，可用下列指令只整理該模組內同名的檔案。核對 `git diff` 後重跑 `lintKotlin` 和 `assembleDebug`。
+
+```sh
+java -jar gradle/wrapper/gradle-wrapper.jar :src:zh:hipmh:formatKotlin -PformatFiles=HipManga.kt
+```
+
+> **以下本機測試流程僅供參考，實際步驟視使用者的環境而定。** 若環境有限，先完成能執行的項目，並註明哪些功能尚未驗證。
+
+第一次寫源，可以先跑一個 [example/](../../../example/) 熟悉流程，再用自己的書源對照真站。修現有來源時，先記下能重現問題的作品、操作和預期結果，修改後用同一組條件重做。
 
 ## 1. 建置一個模組
 
@@ -30,7 +60,7 @@ java -jar gradle/wrapper/gradle-wrapper.jar :src:zh:hipmh:lintKotlin :src:zh:hip
 
 看到 `BUILD SUCCESSFUL` 後，在模組的 `build/outputs/apk/debug/` 確認產生 APK，接著在閱讀器確認功能。
 
-書源的 `tests/` 由 Git 忽略，不會隨倉庫下載。若本機已有測試及對應設定，可另外執行 `testDebugUnitTest`。任務顯示 `NO-SOURCE` 代表沒有測試可跑。PR 禁止提交 `tests/` 或新增測試設定，請在 PR 說明驗證結果。
+若本機已有測試及對應設定，可另外執行 `testDebugUnitTest`。任務顯示 `NO-SOURCE` 代表沒有測試可跑。PR 的建置不會執行這個任務。
 
 ## 2. 在測試裝置載入
 

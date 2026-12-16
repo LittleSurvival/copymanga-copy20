@@ -24,6 +24,15 @@
 - **只有日期分區或時段**。比較跨日邊界、站方時區與空白日期。若有「上一天」連結或日期游標，按站方給的方向往舊資料走，避免把某一天沒更新當成整份清單結束。
 - **找不到可驗證的更新順序**。新來源只有上架、推薦或未來排程時，設定 `supportsLatest = false`。可把新上架留在篩選器。維護既有來源時先查偏好設定，保留使用者已選的模式。
 
+本專案的 [Source 介面](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/Source.kt)仍要求實作 `getLatestUpdates`。真站不提供最新更新時，在主類別以這段取代第 4 節的同名屬性和方法，保留熱門入口。
+
+```kotlin
+override val supportsLatest: Boolean = false
+
+override suspend fun getLatestUpdates(page: Int): MangasPage =
+    throw UnsupportedOperationException("此來源不支援最新更新")
+```
+
 ### 網頁有資料，該去哪裡找請求
 
 開啟瀏覽器 Network，保留跨頁記錄。記下幾部有辨識度的作品連結、ID 和順序。重載一次，接著只改一項排序或按「載入更多」。依看到的行為選路徑。

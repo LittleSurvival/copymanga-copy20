@@ -1,11 +1,17 @@
 ---
 name: tachiyomi-extension
-description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的單語或多語 HTML、REST 範例，從網站找出熱門、最新、搜尋與篩選請求，依固定檔案樹實作 Mihon API 1.6 HttpSource，並在 Mihon 驗證安裝、翻頁、章節和圖片。也適用於查閱 Keiyoushi extensions-lib 介面及審查本地共用庫 PR。
+description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的單語或多語 HTML、REST 範例，從網站找出熱門、最新、搜尋與篩選請求，依固定檔案樹實作 Mihon API 1.6 HttpSource。也適用於查閱 Keiyoushi extensions-lib、審查書源與共用庫 PR、排查 CI 失敗。
 ---
 
 # tachiyomi-extension 書源開發教學
 
 先用使用者的語言講解「在網站點哪裡、哪個欄位改了、這段 Kotlin 放哪個檔案、在 Mihon 會看到什麼」。使用者只問教學或提供網址時，直接示範，不改目前專案。明確要求實作才寫入指定來源。
+
+## 準備社群 PR
+
+同一個 PR 可以修改多個書源和共用庫，所有變更限於 `core/`、`lib/`、`src/`。根目錄檔案、`example/`、`skills/`、`.github/` 等都不能動。測試與樣本留在本機。Issue 格式自由。
+
+動手前先看[檔案樹](references/file-tree.md)，保留既有函式順序、來源 ID 和已發布的套件名。未獲[發布授權](references/modules.md#版號與手動發布)時保留既有版號。送出前依 [PR 必過檢查](references/testing.md#pr-必過檢查)在本機驗證，送出後確認 GitHub 上的三項結果。
 
 ## 先參考根目錄的 example/
 
@@ -54,4 +60,4 @@ description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的�
 
 章節以穩定的作品與章節 ID 建立 `SChapter.url`，確認同名不同組不會合併，`getChapterUrl` 可回到閱讀頁。閱讀頁若切成多段，先按閱讀順序合併，排除重複圖、佔位圖及廣告，再從 0 編出連續 `Page.index`。有直接圖址就填 `imageUrl`，需二次解析才用 `url` 搭配 `getImageUrl`。用第一、中間、最後一張核對方向與順序。
 
-交付前參考[驗證教學](references/testing.md)，依使用者的環境選擇合適的方式驗證受影響的功能。只回報實際跑過的建置、範例、裝置與真站結果，註明未驗證項目。不要讓貢獻者提交測試程式或樣本。
+交付前參考[驗證教學](references/testing.md)，依使用者的環境選擇合適的方式驗證受影響的功能。只回報實際跑過的建置、範例、裝置與真站結果，註明未驗證項目。
