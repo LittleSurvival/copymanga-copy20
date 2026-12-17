@@ -2,7 +2,7 @@
 
 先問兩個問題。哪個畫面能讓讀者找到大家在看的作品？哪個畫面能讓讀者追到剛出的章節？同一站可能有好幾個合理入口。挑有差異的作品做對照，說明實際選了哪個入口及它的限制。關鍵字查詢另見[搜尋教學](search.md)。
 
-**對照範例**　從 [HtmlExample.kt](../../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlExample.kt) 的 `getPopularManga` 和 `getLatestUpdates` 追到 [HtmlParser.listing](../../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlParser.kt)，看 HTML 如何判斷下一頁。JSON 版本可對照 [Catalogue.toMangasPage](../../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/api/dto/Catalogue.kt)。
+**對照範例**　從 [HtmlExample.kt](../../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlExample.kt) 的 `popular` 和 `latest` 追到 [HtmlParser.listing](../../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlParser.kt)，看 HTML 如何判斷下一頁。JSON 版本可對照 [Catalogue.toMangasPage](../../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/api/dto/Catalogue.kt)。
 
 ## 1. 先找清單，再追資料
 
@@ -24,12 +24,12 @@
 - **只有日期分區或時段**。比較跨日邊界、站方時區與空白日期。若有「上一天」連結或日期游標，按站方給的方向往舊資料走，避免把某一天沒更新當成整份清單結束。
 - **找不到可驗證的更新順序**。新來源只有上架、推薦或未來排程時，設定 `supportsLatest = false`。可把新上架留在篩選器。維護既有來源時先查偏好設定，保留使用者已選的模式。
 
-本專案的 [Source 介面](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/Source.kt)仍要求實作 `getLatestUpdates`。真站不提供最新更新時，在主類別以這段取代第 4 節的同名屬性和方法，保留熱門入口。
+[NanoSource](../../../core/src/main/kotlin/nanosource/NanoSource.kt) 預設支援最新更新。若真站無法提供，在主類別關閉 `supportsLatest`，用下面的 `latest` 取代第 4 節的實作。保留熱門入口。
 
 ```kotlin
 override val supportsLatest: Boolean = false
 
-override suspend fun getLatestUpdates(page: Int): MangasPage =
+override suspend fun latest(page: Int): MangasPage =
     throw UnsupportedOperationException("此來源不支援最新更新")
 ```
 
@@ -45,15 +45,15 @@ override suspend fun getLatestUpdates(page: Int): MangasPage =
 | 切排序時完全沒有新請求 | 看初次載入是否一次帶回多個榜單，或前端只對已載入資料排序。只拿到局部資料時無法推定全站排名 |
 | 同時跑了多個請求 | 用作品 ID 找到實際清單，排除曝光統計、封面請求及預取的下一頁。用第二次切換確認對應關係 |
 
-**專案裡的不同做法**。下表用模組名和檔名定位，省略 `src/zh/<source>/src/eu/kanade/tachiyomi/extension/zh/<source>/`。這些是程式實作，真站仍要重新觀察。
+**專案裡的不同做法**　下表連到目前的實作，真站仍要重新觀察。
 
 | 來源 | 可參考的差異 |
 |---|---|
-| `copymanga` 的 `CopyManga.kt` | 熱門載入推薦，排行榜另由篩選進入。偏好可區分新上架與最近更新 |
-| `hipmh` 的 `HipManga.kt` 與 `api/ApiRepo.kt` | 熱門解析 `/popularity` 的 HTML，最新走 `/v1/mangas` 的 `updated` 排序 |
-| `baozimanhuaplus` 的 `BaoziManhuaPlus.kt` | 熱門依 JSON 的 `next` 判斷續頁，最新讀一頁 HTML |
-| `manwayuplus` 的 `ManwaYuPlus.categoryRequest` | 熱門與最新共用 POST，改變 JSON 本文內的排序，文字搜尋另走 GET |
-| `vomicmh` 的 `api/ApiRepo.kt` | 一般熱門用 `hot_value` 排序，指定榜單另帶 `rank_id`，兩者每頁大小不同 |
+| [拷貝漫畫](../../../src/zh/copymanga/src/eu/kanade/tachiyomi/extension/zh/copymanga/CopyManga.kt) | 熱門載入推薦，排行榜另由篩選進入。偏好可區分新上架與最近更新 |
+| [嬉皮漫畫](../../../src/zh/hipmh/src/eu/kanade/tachiyomi/extension/zh/hipmh/HipManga.kt)與 [ApiRepo](../../../src/zh/hipmh/src/eu/kanade/tachiyomi/extension/zh/hipmh/api/ApiRepo.kt) | 熱門解析 `/popularity` 的 HTML，最新走 `/v1/mangas` 的 `updated` 排序 |
+| [包子漫畫](../../../src/zh/baozimanhuaplus/src/eu/kanade/tachiyomi/extension/zh/baozimanhuaplus/BaoziManhuaPlus.kt) | 熱門依 JSON 的 `next` 判斷續頁，最新讀一頁 HTML |
+| [漫蛙的 `category`](../../../src/zh/manwayuplus/src/eu/kanade/tachiyomi/extension/zh/manwayuplus/ManwaYuPlus.kt) | 熱門與最新共用 POST，改變 JSON 本文內的排序，文字搜尋另走 GET |
+| [Vomic 的 ApiRepo](../../../src/zh/vomicmh/src/eu/kanade/tachiyomi/extension/zh/vomicmh/api/ApiRepo.kt) | 一般熱門用 `hot_value` 排序，指定榜單另帶 `rank_id`，兩者每頁大小不同 |
 
 ## 2. 把觀察到的參數組成請求
 
@@ -126,26 +126,24 @@ internal data class Book(val id: Long, val title: String, val cover: String? = n
 
 ## 4. 接上主類別
 
-放在 `Example.kt` 的 `HttpSource` 子類別內。此例使用專案的 `GET`、`awaitSuccess` 和 `parseAs`。
+把以下程式放進 `Example.kt` 的 `NanoSource` 子類別。`loadBooks` 是此站共用的列表解析函式，回應格式不同時可各自解析。只有一個入口會用到的幾行程式可以直接寫在該函式裡。
 
 ```kotlin
-override val supportsLatest: Boolean = true
-
-override suspend fun getPopularManga(page: Int): MangasPage =
+override suspend fun popular(page: Int): MangasPage =
     loadBooks(ApiRepo.books(page, sort = "views"))
 
-override suspend fun getLatestUpdates(page: Int): MangasPage =
+override suspend fun latest(page: Int): MangasPage =
     loadBooks(ApiRepo.books(page, sort = "updated"))
 
 private suspend fun loadBooks(url: String): MangasPage =
-    client.newCall(GET(url, headers)).awaitSuccess().use { response ->
-        response.parseAs<Catalogue>().toMangasPage()
-    }
+    getJson<Catalogue>(url).toMangasPage()
 ```
+
+這裡的 JSON 頂層就是 `Catalogue`。若回應包在 `code` 和 `data` 裡，對照 [REST 範例](../../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/RestExample.kt) 的 `getJson<ApiResponse<Catalogue>>(url).result()`。若站方使用 GraphQL 或將資料放進 Next.js 網頁，參考[其他資料格式](implementation.md#其他資料格式)。
 
 ## 5. 網站只有 HTML 時
 
-例如原始 HTML 有 `<a class="book" href="/comic/42"><h3>星空</h3><img data-src="/42.jpg"></a>`。主類別以最終回應 URL 作為 Jsoup 的 base URI，將 Document 傳入 `HtmlParser.kt`。先確認是有效列表頁，再用 `a.book[href]` 逐卡取資料。
+例如原始 HTML 有 `<a class="book" href="/comic/42"><h3>星空</h3><img data-src="/42.jpg"></a>`。主類別呼叫 `HtmlParser.listing(getHtml(url), baseUrl)`。`getHtml` 會把最終回應 URL 設為 Jsoup 的 base URI，`HtmlParser.kt` 接收 `Document`。先確認是有效列表頁，再用 `a.book[href]` 逐卡取資料。
 
 | 欄位 | 讀取方式 |
 |---|---|
@@ -168,5 +166,7 @@ Mihon 的 `page` 從 1 開始。熱門、最新和搜尋分別觀察，逐一確
 例如週榜首頁的 HTML 內嵌了作品 `42、43` 與 `endCursor = "wk-A"`。點「更多」後，網站往同一個 GraphQL 入口送 `period = WEEK` 和 `after = "wk-A"`，回傳 `44、45` 與 `hasNextPage = false`。這時 `page = 2` 應使用 `wk-A`。若切到月榜，先取得月榜自己的第一批資料。不要把頁碼 2 或週榜的游標塞進月榜。
 
 比對第 1、2 頁與末頁的作品 ID。整頁相同時檢查分頁參數是否被忽略、是否重送舊游標或誤拿置頂區。若網站回的下一個游標沒有前進，立即停止重複請求。登入頁、驗證頁、HTTP 200 的錯誤頁和解析失敗要明確報錯。
+
+**真站對照**　同樣叫 `total`，邊界也可能不同。拷貝的 [`/recs`](../../../src/zh/copymanga/src/eu/kanade/tachiyomi/extension/zh/copymanga/api/dto/RecommendResult.kt) 用 `offset + limit < total`，但 [`/comics`](../../../src/zh/copymanga/src/eu/kanade/tachiyomi/extension/zh/copymanga/api/dto/ComicsListResult.kt) 在 `offset == total` 還可能回最後一本，所以用 `<=`。兩者碰到空頁都會停止。新站先核對剛好滿頁和下一批的實際結果。
 
 **本機對照**　四個 `example/` 模組每頁兩部，熱門應依次看到 `42、43` 和 `44、45`，最新應為 `44、43` 和 `42、45`。兩種列表第 1 頁都可續翻，第 2 頁都應結束。接著用[同一批作品驗證搜尋](search.md#不連真站也能重做的搜尋)。

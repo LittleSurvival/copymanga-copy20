@@ -41,13 +41,13 @@ src/<lang>/<source>/
 
 ## Kotlin 檔案分工
 
-- `<SourceName>.kt` 負責 Mihon 生命週期、請求與解析協調、client 組裝。
+- `<SourceName>.kt` 繼承 [NanoSource](../../../core/src/main/kotlin/nanosource/NanoSource.kt)，實作[六個書源函式](../SKILL.md#nanosource-的六個書源函式)。有需要再加 `filters()`、`mangaPath`、`configureClient` 和 `configureHeaders`。
 - `Constants.kt` 放固定 metadata、preference keys、enum options。不要放會變動的 response state。
-- `api/ApiRepo.kt` 統一組裝網站、API、閱讀器與圖片端點。純 HTML 來源也使用此路徑。不得解析 response。
+- `api/ApiRepo.kt` 統一組裝網站、API、閱讀器與圖片端點，處理作品網址和站內 ID 的轉換。純 HTML 來源也使用此路徑。不得解析 response。
 - `HtmlParser.kt` 集中 HTML selector、DOM 解析和內嵌資料擷取。傳入 Document 或 Element，不自行發送請求。
 - `api/ApiResponse.kt` 僅處理多個端點共用的回應外層與錯誤語意。
 - `api/dto/<Feature>.kt` 按功能放 wire models 與純 mapping，例如 `Catalogue.kt`、`ChapterList.kt`、`ChapterContent.kt`。同一功能的巢狀模型放一起，只有一組也使用此路徑。純 HTML 無結構化資料時省略 DTO。
-- `Filter.kt` 負責篩選類型、選項清單與遠端選項更新。
+- `Filter.kt` 負責篩選類型、選項清單和遠端選項解析。主類別的 `filters()` 用 [`filterData`](filters.md#同時載入多組遠端選項) 取得資料。
 - `Preferences.kt` 負責偏好設定、預設值、合法性驗證與型別安全的存取。
 - `interceptor/<Concern>Interceptor.kt` 每個檔案只處理一項職責，例如 `CoverInterceptor.kt`。
 - `language/Translate.kt` 只負責簡繁轉換與介面文字在地化。人氣、評分、日期等格式化函式放在使用它的 DTO 或解析檔內，優先設為私有。

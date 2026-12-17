@@ -78,7 +78,7 @@ python .github/scripts/exId_calculator.py --name "Example Reader" --lang zh --pu
 
 ## ID 寫在哪裡
 
-APK 套件由語言目錄和模組名決定。每個 `HttpSource` 有自己的 Long ID。Mihon 預設取 `name.lowercase()/lang/versionId` 的 UTF-8 MD5 前八個位元組，按大端序合成整數並清除最高位。只將名稱轉小寫，空白仍有意義。`versionId` 預設 1，更新 APK 不改它。參見 [HttpSource](https://github.com/mihonapp/mihon/blob/e432937015fd6a8ba91f9cfec4e1692e6a265c3c/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt#L94-L98)。
+APK 套件由語言目錄和模組名決定。每個 `NanoSource` 實例都繼承 `HttpSource`，各自有一個 Long ID。Mihon 預設取 `name.lowercase()/lang/versionId` 的 UTF-8 MD5 前八個位元組，按大端序合成整數並清除最高位。只將名稱轉小寫，空白仍有意義。`versionId` 預設 1，更新 APK 不改它。參見 [HttpSource](https://github.com/mihonapp/mihon/blob/e432937015fd6a8ba91f9cfec4e1692e6a265c3c/source-api/src/main/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt#L94-L98)。
 
 ```text
 python .github/scripts/exId_calculator.py --name "REST Demo" --lang zh
@@ -92,7 +92,7 @@ python .github/scripts/exId_calculator.py --name "Multi REST Demo" --lang zh --l
 
 正式多語來源放 `src/all/<source>/`。build.gradle 保留 extName、extVersionCode、isNsfw 及 common.gradle，把 extLang 設成 `'all'`，extClass 改成 `'.RestExampleFactory'`。單筆 extId、extAppName、extBaseUrl 由模組根目錄的 `sources.json` 取代。
 
-在 `RestExampleFactory.kt` 引入 `eu.kanade.tachiyomi.source.Source` 與 `SourceFactory`。每種語言建立獨立的來源實例。主類別建構子接收 lang、name、id，交給 ApiRepo 選主機或路徑，偏好、登入和游標依來源 ID 隔離。
+在 `RestExampleFactory.kt` 引入 `eu.kanade.tachiyomi.source.Source` 與 `SourceFactory`。每種語言建立獨立的 `NanoSource` 實例。主類別建構子接收 lang、name、id，交給 ApiRepo 選主機或路徑。偏好、登入和游標依來源 ID 隔離，遠端篩選快照也會分開。
 
 ```kotlin
 class RestExampleFactory : SourceFactory {
@@ -120,10 +120,18 @@ class RestExampleFactory : SourceFactory {
 
 - `res/mipmap-<density>/ic_launcher.png` 使用有權使用的方形圖示，mdpi 到 xxxhdpi 分別輸出 48、72、96、144、192 px，檔名相同。
 - `res/values/public.xml` 用於保留既有的公開資源 ID。維護舊源時沿用原本的 `type`、`name` 和 `id`，可對照[拷貝漫畫的宣告](../../../src/zh/copymanga/res/values/public.xml)。新源無此需求可省略。
-- `AndroidManifest.xml` 只有額外需求才建立。基本形式為 `<manifest xmlns:android="http://schemas.android.com/apk/res/android" />`。共用 manifest 已宣告入口及 API 版本。加入深層連結前確認實際接收 Activity、主機及路徑，建置後檢查合併結果。
+- `AndroidManifest.xml` 只有額外需求才建立。基本形式為 `<manifest xmlns:android="http://schemas.android.com/apk/res/android" />`。共用 manifest 已宣告入口及 API 版本。建置後檢查合併結果。
 - `assets/` 放執行時真的會讀取的靜態檔或授權聲明。移植程式碼或資源前，先確認原授權允許再散布。
 
-**授權和來源說明**
+### 從其他 App 開啟作品
+
+先讓[搜尋框貼上網址](search.md#搜尋框貼上網址)能找到同一作品。若站方提供可分享的 HTTPS 作品網址，再對照[嬉皮的 AndroidManifest.xml](../../../src/zh/hipmh/AndroidManifest.xml) 註冊 [`nanosource.source.UrlActivity`](../../../core/src/main/java/nanosource/source/UrlActivity.java)。
+
+- 只在 `intent-filter` 列出已驗證的 `android:host` 和作品 `android:pathPrefix`，保留 `VIEW`、`DEFAULT` 和 `BROWSABLE`。每個主機與前綴組合都要適用。
+- 在 activity 的 `nanosource.mangaPath` metadata 填完整路徑正規表示式，和 `ApiRepo.mangaPath` 一致。例如 `/comic/[1-9][0-9]*/?` 能比對 `/comic/42`，不會把 `/comic/42/9` 當成作品。
+- 接收器只轉送標準連接埠、不帶帳密的 HTTPS 網址，並移除 query 和 fragment。作品 ID 若只在 query 裡，先保留書源內的貼網址功能。建置後同時驗證正常作品、非本站主機和章節頁。
+
+### 授權和來源說明
 
 模組根目錄可放 `LICENSE` 和 `NOTICE`，也接受 `.txt` 或 `.md` 副檔名。前者放授權全文，後者保留適用的原始聲明。若 APK 也要隨附聲明，放入 `assets/` 並核對建置產物。
 

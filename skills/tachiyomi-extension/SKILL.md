@@ -1,6 +1,6 @@
 ---
 name: tachiyomi-extension
-description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的單語或多語 HTML、REST 範例，從網站找出熱門、最新、搜尋與篩選請求，依固定檔案樹實作 Mihon API 1.6 HttpSource。也適用於查閱 Keiyoushi extensions-lib、審查書源與共用庫 PR、排查 CI 失敗。
+description: 用 NanoSource 撰寫、遷移與驗證 Tachiyomi 書源。參考單語或多語 HTML、REST 範例，找出熱門、最新、搜尋與篩選請求，依本專案檔案樹接上 Mihon API 1.6。也用於查閱 Keiyoushi extensions-lib、審查書源與共用庫 PR、排查 CI 失敗。
 ---
 
 # tachiyomi-extension 書源開發教學
@@ -13,9 +13,11 @@ description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的�
 
 動手前先看[檔案樹](references/file-tree.md)，保留既有函式順序、來源 ID 和已發布的套件名。未獲[發布授權](references/modules.md#版號與手動發布)時保留既有版號。送出前依 [PR 必過檢查](references/testing.md#pr-必過檢查)在本機驗證，送出後確認 GitHub 上的三項結果。
 
-## 先參考根目錄的 example/
+## 先選一個對照來源
 
-教學、寫新源或排查問題時，都可以從 [example/](../../example/) 選一個最接近的完整書源。指出對應檔案和函式，再說明目標網站有哪些地方要改。沒有真站網址時，可直接用範例離線練習。
+修現有書源，先用 [src/](../../src/) 裡的目標模組重現問題。寫新源可看[嬉皮漫畫](../../src/zh/hipmh/)怎麼分別用 HTML 和 JSON 載入熱門與最新，或[拷貝漫畫](../../src/zh/copymanga/)怎麼分開處理搜尋、排行榜和題材。驗收以目標書源在閱讀器與真站的對照結果為準。
+
+學習檔案分工或沒有網站可用時，從 [example/](../../example/) 選一個完整範例。
 
 | 資料來源 | 單語 | 多語 |
 |---|---|---|
@@ -24,22 +26,31 @@ description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的�
 
 混合網站可以分功能參考，例如熱門看 HTML 的 `HtmlParser.kt`，搜尋看 REST 的 `api/dto/Catalogue.kt`。多語再看 `Factory` 和 `sources.json`。範例靠 `DemoInterceptor` 產生資料，接真站時移除它和註冊程式碼，換成實際端點與來源身分。
 
-想先跑一次，照[建置、安裝與驗證](references/testing.md)在 Mihon 搜尋「星空」、套用篩選，再打開章節確認圖片。
+離線練習可在 Mihon [搜尋「星空」、套用篩選，再打開章節確認圖片](references/testing.md#4-離線跑範例)。
 
-## 先認識 Mihon 會呼叫的入口
+## NanoSource 的六個書源函式
 
-本專案使用 [Keiyoushi 的 extensions-lib](https://github.com/keiyoushi/extensions-lib)。[Gradle 版本目錄](../../gradle/libs.versions.toml) 的 `tachiyomi-lib` 鎖定 `com.github.keiyoushi:extensions-lib:42255ee5fa`。[common.gradle](../../common.gradle) 已用 `compileOnly(libs.bundles.common)` 引入，執行時由 Mihon 提供實作。新書源不用再加依賴。
+主類別繼承 [`NanoSource()`](../../core/src/main/kotlin/nanosource/NanoSource.kt)。它已接好 Mihon API 1.6 的 `HttpSource` 入口。作者實作下表六個 `override suspend fun`，回傳閱讀器的模型。可直接對照 [HTML](../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlExample.kt) 和 [REST](../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/RestExample.kt) 主類別。
 
-下表的函式簽名查 [Source.kt](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/Source.kt)，網址與圖片入口查 [HttpSource.kt](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/online/HttpSource.kt)，回傳欄位查 [model/](https://github.com/keiyoushi/extensions-lib/tree/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/model)。若專案更新依賴，請切到版本目錄指定的 revision。
+不確定某個函式怎麼用時，在 IntelliJ 將游標放在 `shared`、`filterData` 等名稱上，選 [View → Quick Documentation](https://www.jetbrains.com/help/idea/viewing-reference-information.html)（Windows 預設 `Ctrl+Q`），即可查看 KDoc 中的用途、參數和限制。
 
-| 讀者的操作 | 書源入口 | 需要交回的資料 |
-|---|---|---|
-| 打開熱門、往下滑 | `getPopularManga(page)` | 依選定榜單或瀏覽順序排列的作品和能否翻頁 |
-| 切到最新 | `getLatestUpdates(page)` | 最近更新過章節的作品 |
-| 展開篩選 | `getFilterList()` | 可操作的 `FilterList`，此時只建立選項 |
-| 送出搜尋或套用篩選 | `getSearchManga(page, query, filters)` | 按關鍵字與支援的選項查出的作品 |
-| 點入作品 | `getMangaUpdate(...)` | `SMangaUpdate`，含詳情和章節 |
-| 開始閱讀 | `getPageList(chapter)` | 閱讀順序的 `List<Page>` |
+| 讀者操作 | 書源作者實作 | 回傳 | NanoSource 接收的 Mihon 呼叫 |
+|---|---|---|---|
+| 瀏覽熱門 | `popular(page)` | `MangasPage` | `getPopularManga` |
+| 瀏覽最新 | `latest(page)` | `MangasPage` | `getLatestUpdates` |
+| 搜尋文字或套用篩選 | `search(page, query, filters)` | `MangasPage` | `getSearchManga` |
+| 更新作品詳情 | `details(manga)` | `SManga` | `getMangaUpdate` 的 `fetchDetails` |
+| 更新章節 | `chapters(manga)` | `List<SChapter>` | `getMangaUpdate` 的 `fetchChapters` |
+| 開始閱讀 | `pages(chapter)` | `List<Page>` | `getPageList` |
+
+- **最新**預設開啟。網站沒有更新列表時，依[停用最新的寫法](references/catalogue.md#最新指的是什麼)設定 `supportsLatest = false`，仍需實作 `latest`。
+- **選單**可覆寫 `fun filters(): FilterList`，Mihon 呼叫 `getFilterList()` 時會建立新選單。題材和作者需分別連網時，用[多組 `filterData`](references/filters.md#同時載入多組遠端選項)。
+- **貼上網址**由 [`mangaPath(url)` 或 `mangasByUrl(...)`](references/search.md#搜尋框貼上網址) 處理。一般文字與空詞分類才進 `search`。
+- **自訂請求**見[詳情與章節如何共用回應](references/implementation.md#詳情和章節)與[網路、標頭及快取](references/implementation.md#網路設定)。
+
+[Gradle 版本目錄](../../gradle/libs.versions.toml) 保留 [Keiyoushi 的 extensions-lib](https://github.com/keiyoushi/extensions-lib) `42255ee5fa`。[common.gradle](../../common.gradle) 以 `compileOnly(libs.bundles.common)` 引用，執行時由 Mihon 提供。查閱對應版本的 [Source](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/Source.kt)、[HttpSource](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/online/HttpSource.kt) 和[回傳模型](https://github.com/keiyoushi/extensions-lib/tree/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/model)，新書源不用重複加入依賴。
+
+上述 Mihon 入口已由 NanoSource 實作，書源只覆寫對應函式。若另支援 Komikku 的[相關作品](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/CatalogueSource.kt)，才開啟 `supportsRelatedMangas` 並實作 `related(manga)`。
 
 ## 帶使用者做一遍
 
@@ -56,7 +67,7 @@ description: 教使用者撰寫和驗證 Tachiyomi 書源。參考 example/ 的�
 
 ## 從列表接到閱讀器
 
-選同一部作品，從熱門與搜尋各進入一次。若網站不支援文字搜尋，選另一個能找到該作品的分類或榜單。兩者都要產生相同的 `SManga.url`，例如 `/comic/42`。用這個識別值組出 `getMangaUrl`，在 `getMangaUpdate` 依 `fetchDetails` 和 `fetchChapters` 決定更新項目，保留沒要求更新的原資料。同頁有兩種資訊時只抓一次。
+選同一部作品，從熱門與搜尋各進入一次。若網站不支援文字搜尋，選另一個能找到該作品的分類或榜單。兩者都要產生相同的 `SManga.url`，例如 `/comic/42`。用這個識別值組出 `getMangaUrl`。NanoSource 依旗標只更新需要的項目，保留其他資料。詳情與章節來自同一頁時用 `sharedHtml` 或 `sharedJson`，一次更新只抓一次。
 
 章節以穩定的作品與章節 ID 建立 `SChapter.url`，確認同名不同組不會合併，`getChapterUrl` 可回到閱讀頁。閱讀頁若切成多段，先按閱讀順序合併，排除重複圖、佔位圖及廣告，再從 0 編出連續 `Page.index`。有直接圖址就填 `imageUrl`，需二次解析才用 `url` 搭配 `getImageUrl`。用第一、中間、最後一張核對方向與順序。
 

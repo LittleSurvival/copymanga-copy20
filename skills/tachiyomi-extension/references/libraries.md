@@ -9,7 +9,7 @@
 | 新增 `lib/<name>/` | 列出至少兩個需要相同行為的正式書源和實際呼叫位置。介面穩定後才抽成庫。參照 [chineseutils](../../../lib/chineseutils/build.gradle.kts) 在庫根目錄建立 `build.gradle.kts` 並套用 `lib-android`，由 [settings.gradle.kts](../../../settings.gradle.kts) 自動載入。 |
 | 修改既有庫 | 查直接及間接引用它的書源。依實際呼叫端驗證，現有庫只有一個使用者也可以修復。 |
 | 刪除或改名 | 在變更前的版本查原有呼叫端，再核對 PR 是否都已遷移或移除引用。 |
-| 修改 `core/` | [common.gradle](../../../common.gradle) 會讓所有書源都引入 `core`，需涵蓋所有正式書源及四個範例。 |
+| 修改 `core/` | [common.gradle](../../../common.gradle) 會讓所有書源都引入 `core`，需涵蓋所有正式書源及四個範例。修改 [NanoSource](../../../core/src/main/kotlin/nanosource/NanoSource.kt) 時，依[驗證教學](testing.md#3-用正式書源對照真站)核對單獨更新、共用回應、網址分流及遠端選單等受影響的行為。 |
 
 在根目錄用下列指令查詢。把 `textinterceptor` 換成實際庫名。查詢結果也包含引用它的範例。
 

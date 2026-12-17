@@ -14,30 +14,52 @@ HTML 範例直接讀網頁。REST 的 dataUrl 會多一段 `/api/v1`，例如 `/
 
 ## 2. HtmlExample.kt、RestExample.kt 與 Filter.kt
 
-在入口繼承 `HttpSource()`，提供 id、name、lang、baseUrl、supportsLatest。單語要能無參數建立，多語將身分改成建構參數交給 Factory。由 `network.client.newBuilder()` 設 timeout，再依需求安裝攔截器。所有依賴偏好的物件排在偏好初始化之後。
+在主類別 `import nanosource.NanoSource`，繼承 `NanoSource()`，提供 `id`、`name`、`lang`、`baseUrl`。單語能無參數建立，多語將身分改成建構參數交給 Factory。若有偏好設定，同時實作 `ConfigurableSource`，見第 6 節。
 
-- 四個本機範例的 `getPopularManga` 和 `getLatestUpdates` 分別傳入 `views`、`updated`。真站可能分別從 HTML 榜單和 JSON 章節動態取得資料，見[熱門和最新](catalogue.md)。
-- `getSearchManga` 的文字搜尋先確認完整結果、查詢欄位和用詞。判斷是否與分類共用端點後，再決定要共用 `loadBooks` 或另建搜尋請求，見[搜尋教學](search.md)。
-- `Filter.kt` 把 zh、en 標籤和 code 綁在一個 Option。`getFilterList()` 每次建立新的 GenreFilter(lang) 和 SortFilter(lang)。`getSearchManga` 讀傳入的實例，將值交給 ApiRepo。例：戀愛和 Romance 都送 `42`。詳見[篩選器](filters.md)。
-- 將共同請求收在 `loadBooks`。`client.newCall(GET(url, headers)).awaitSuccess().use { ... }` 內只消耗一次 body。HTML 交給 HtmlParser，REST 交給 parseResult，由內部呼叫 parseAs。不要攔截取消例外後回傳空頁。
-- `getMangaUpdate` 的兩個旗標都為 false 時直接還原資料。共用詳情與章節回應時只抓一次，各自決定是否更新。若真站分兩個端點，只呼叫被要求的端點。
+- `popular(page)`、`latest(page)` 先查[榜單、最近更新與分頁](catalogue.md)。四個範例都把排序傳給 `api.books`，同站的熱門和最新也可以分別走 HTML 和 JSON。
+- `search(page, query, filters)` 先看[文字搜尋和分類是否共用端點](search.md)。`filters()` 每次建立新選單，`Filter.kt` 將標籤和網站代碼配對，例如戀愛與 Romance 都送 `42`。遠端題材和作者按[篩選教學](filters.md)分開載入。
+- `loadBooks(url)` 是範例作者寫的私有函式，負責把該站列表轉成 `MangasPage`。HTML 呼叫 `HtmlParser.listing(getHtml(url), baseUrl)`，REST 呼叫 `getJson<ApiResponse<Catalogue>>(url).result().toMangasPage()`。
+
+### 詳情和章節
+
+NanoSource 依 `fetchDetails` 和 `fetchChapters` 呼叫需要的函式，保留其餘資料。兩項皆未要求時直接回傳原資料。同一 `manga.url` 尚在更新時，重複更新會被拒絕。
+
+`details` 和 `chapters` 可並行，請將輸入視為唯讀。貼網址進入 `details` 時只有 `manga.url` 可依賴。用相同 URL 建立完整的新 `SManga`，NanoSource 會標記 `initialized = true`。
+
+**同一份 HTML**。參考 [HtmlExample](../../../example/zh/htmlexample/src/eu/kanade/tachiyomi/extension/zh/htmlexample/HtmlExample.kt)，兩個解析器只讀同一份 `Document`，避免在其中移除節點或改動屬性。
 
 ```kotlin
-if (!fetchDetails && !fetchChapters) return SMangaUpdate(manga, chapters)
-return client.newCall(GET(api.details(manga.url), headers)).awaitSuccess().use { response ->
-    val detail = response.parseResult<ComicDetail>()
-    SMangaUpdate(
-        if (fetchDetails) detail.toSManga() else manga,
-        if (fetchChapters) detail.toChapters() else chapters,
-    )
-}
+override suspend fun details(manga: SManga): SManga =
+    HtmlParser.details(sharedHtml(getMangaUrl(manga)), baseUrl)
+
+override suspend fun chapters(manga: SManga): List<SChapter> =
+    HtmlParser.chapters(sharedHtml(getMangaUrl(manga)), baseUrl)
 ```
 
-`getMangaUrl` 和 `getChapterUrl` 分別將儲存的作品與章節路徑交給 `api.website`。`getPageList` 取得閱讀頁再解析圖片。先檢查同一部作品從熱門、搜尋進入時有相同 URL。
+**同一份 JSON**。參考 [RestExample](../../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/RestExample.kt)。包裝成私有函式，避免兩邊寫出不同的請求或解碼方式。
+
+```kotlin
+private suspend fun comic(manga: SManga): ComicDetail =
+    sharedJson<ApiResponse<ComicDetail>>(api.details(manga.url)).result()
+
+override suspend fun details(manga: SManga): SManga = comic(manga).toSManga()
+
+override suspend fun chapters(manga: SManga): List<SChapter> = comic(manga).toChapters()
+```
+
+**不同端點**。參考[漫蛙](../../../src/zh/manwayuplus/src/eu/kanade/tachiyomi/extension/zh/manwayuplus/ManwaYuPlus.kt)，在 `details` 和 `chapters` 各自發出必要請求。若章節先要作品頁中的 ID，參考[嬉皮](../../../src/zh/hipmh/src/eu/kanade/tachiyomi/extension/zh/hipmh/HipManga.kt)，用 `sharedHtml` 讀出 ID 後再逐頁取章節。
+
+`sharedHtml`、`sharedJson` 和 [`shared(request) { response -> ... }`](../../../core/src/main/kotlin/nanosource/UpdateCache.kt) 只在**同一次作品更新**內合併相同請求。方法、網址、標頭、解析型別和 `key` 必須相同，兩邊使用同一個解析器。非 GET 請求另給能識別本文的 `key`。下一次更新不沿用這次的結果。自訂回應格式可看 [Vomic 的 `comicInfo`](../../../src/zh/vomicmh/src/eu/kanade/tachiyomi/extension/zh/vomicmh/VomicMHPlus.kt)，整份回應只解析一次。
+
+### 網址和圖片
+
+`getMangaUrl`、`getChapterUrl` 應還原讀者可以開啟的網站連結。預設將相對路徑搭配 `baseUrl`，並以 `accepts` 核對網域。Mihon 儲存 `/comic/42`，英文範例要組成 `https://example.invalid/en/comic/42`，因此兩個範例都用 `api.website` 保留語言前綴。逆向對照[貼上網址](search.md#搜尋框貼上網址)的 `mangaPath`。
+
+`pages(chapter)` 回傳閱讀順序的 `List<Page>`。直接取圖時設定 `imageUrl`，需要二次解析才覆寫 `getImageUrl`。若站方只要求一般圖片標頭，主類別可用 `override val imageFetch = Fetch.IMAGE`。圖片需專用 Referer 或請求標記時，參考嬉皮和[包子](../../../src/zh/baozimanhuaplus/src/eu/kanade/tachiyomi/extension/zh/baozimanhuaplus/BaoziManhuaPlus.kt) 的 `imageRequest`。
 
 ## 3. HTML 的 HtmlParser.kt
 
-把 selector 放在解析器。傳入主類別已下載的 Document 或 HTML 及 base URI。真站有轉址時用最後請求的 URL 解析相對連結，再對照允許的主機。
+把 selector 放在解析器。傳入主類別已下載的 Document 或 HTML 及 base URI。[`response.asJsoup()`](../../../core/src/main/kotlin/nanosource/utils/Jsoup.kt) 用轉址後的 URL 解析相對連結，書源仍需核對主機。選填欄位可用 `textOrNull()` 或 `attrOrNull("data-src")` 將空白視為缺值。
 
 | 函式 | 範例輸入與處理 | 輸出 |
 |---|---|---|
@@ -51,10 +73,10 @@ return client.newCall(GET(api.details(manga.url), headers)).awaitSuccess().use {
 
 ## 4. REST 的 api/dto
 
-按回應功能建立檔案。先列真實 JSON 的必填和選填欄位，再寫 `@Serializable`。`@SerialName("total_pages")` 對應 totalPages。對缺少必要 ID 的資料報錯，不能給假 ID 讓解析通過。
+按回應功能建立檔案。先列真實 JSON 的必填和選填欄位，再寫 `@Serializable`。用 [`parseAs<T>()`](../../../core/src/main/kotlin/nanosource/utils/Json.kt) 解析 `Response` 或 JSON 字串，`toJsonString()` 可將請求物件轉為 JSON。`@SerialName("total_pages")` 對應 totalPages。對缺少必要 ID 的資料報錯，不能給假 ID 讓解析通過。
 
 - `Catalogue.kt` 寫 Book 和 Catalogue。`Book.toSManga()` 只從 id、title、cover 建立卡片。`Catalogue.toMangasPage()` 用 page、totalPages 判定末頁。完整片段見[列表教學](catalogue.md)。
-- `ComicDetail.kt` 包含 book、作者、繪者、類型、簡介、狀態和 Chapter 清單。`book.toSManga().apply { author = this@ComicDetail.author }` 用明確 receiver 防止自己賦值給自己。將已確認的 finished、ongoing 映射到 Mihon，其他值回 UNKNOWN。章節用作品 ID 和章節 ID 組成 `/comic/42/chapter/2`，秒級時間戳乘 1000，毫秒不可再乘。
+- `ComicDetail.kt` 包含 book、作者、繪者、類型、簡介、狀態和 Chapter 清單。`book.toSManga().apply { author = this@ComicDetail.author }` 用明確 receiver 防止自己賦值給自己。將已確認的 finished、ongoing 映射到 Mihon，其他值回 UNKNOWN。章節用作品 ID 和章節 ID 組成 `/comic/42/chapter/2`，秒級時間戳乘 1000，毫秒不可再乘。文字日期可參考[拷貝的 `parseDate`](../../../src/zh/copymanga/src/eu/kanade/tachiyomi/extension/zh/copymanga/api/dto/ChapterListResult.kt)，用 [`SimpleDateFormat.tryParse`](../../../core/src/main/kotlin/nanosource/utils/Date.kt) 取得毫秒值，解析失敗回 0。
 - `ChapterContent.kt` 將 images 定義為 `List<ChapterImage>`，每筆含 position 和 url。範例伺服器故意回傳 3、2、1。先依 position 排序，過濾無效與重複位址，再 `mapIndexed { index, url -> Page(index, imageUrl = url) }`。圖片全失效要報錯。
 - `api/ApiResponse.kt` 只在多個端點共用外層時建立。例如站方約定 code 0 為成功，寫下列泛型，讓錯誤出現在拆封時。兩個 REST 範例都使用這種回應，HTML 範例則省略。
 
@@ -68,13 +90,44 @@ internal data class ApiResponse<T>(val code: Int, val data: T? = null) {
 }
 ```
 
-上方示範把 result 放在回應物件。範例檔案把相同檢查收在 Response.parseResult 擴充函式，主類別使用 `response.parseResult<Catalogue>().toMangasPage()`。登入失效或限流須依實際站點代碼給出操作提示。
+[REST 範例](../../../example/zh/restexample/src/eu/kanade/tachiyomi/extension/zh/restexample/api/ApiResponse.kt)也把 `result()` 放在回應物件。處理 HTTP 200 的業務錯誤時，依實際站點代碼提示讀者登入或稍後重試。
+
+### 其他資料格式
+
+- **GraphQL** 先確認 query、operationName 與 variables。`graphQL<SearchData>(apiUrl, query, variables, operationName)` 會送出 JSON POST，`variables` 用 `buildJsonObject` 建立。`SearchData` 對應回應內的 `data` 物件。若 `errors` 非空，即使有部分資料也會失敗。要讓詳情與章節共用同一筆 POST，可用 [`graphQLBody` 和 `parseGraphQLAs`](../../../core/src/main/kotlin/nanosource/utils/GraphQL.kt) 搭配 `shared`。
+- **Next.js** 先檢查 HTML 的 `__NEXT_DATA__` 或 `self.__next_f.push`。在 `HtmlParser.kt` 引入 [`nanosource.utils.extractNextJs`](../../../core/src/main/kotlin/nanosource/utils/NextJs.kt)，用 `document.extractNextJs<ChapterContent> { "images" in it }` 尋找第一個可解碼的物件。目標為非空清單時，條件套用在第一筆物件。遇到 `null` 時先核對原始網頁，別把缺資料當成空章節。
+- **HTML 簡介**可用 [`Element.toMarkdown()`](../../../core/src/main/kotlin/nanosource/utils/Markdown.kt) 保留段落、清單與粗體。拼入自訂 Markdown 的純文字用 `escapeMarkdown()` 跳脫，僅需純文字時直接用 `text()`。
+- **必須執行 JavaScript 的頁面**可用 [`runWebView`](../../../core/src/main/kotlin/nanosource/utils/WebView.kt)。它在主執行緒執行，預設 15 秒逾時，結束或取消時釋放 WebView。只載入可信任站點，由書源等待頁面就緒並讀取指定值，參考[拷貝的 TokenProvider](../../../src/zh/copymanga/src/eu/kanade/tachiyomi/extension/zh/copymanga/special/TokenProvider.kt)。
+- **站方協定需要摘要、簽章或解碼**時，可按實際格式使用 [`ByteArray.sha256`、`hmacSha256`、`aesCbcDecrypt`](../../../core/src/main/kotlin/nanosource/utils/Crypto.kt)。[漫蛙的圖片攔截器](../../../src/zh/manwayuplus/src/eu/kanade/tachiyomi/extension/zh/manwayuplus/interceptor/ImageCDNInterceptor.kt)示範將站點格式留在來源內。只處理有權讀取的資料，不繞過登入、付費或 DRM，不記錄密鑰。
 
 ## 5. interceptor/DemoInterceptor.kt 與正式攔截器
 
 示範攔截器完全在本機回應。先建立帶中英文標題、題材、熱度和更新時間的資料，按請求語言與篩選條件排序、每兩筆分頁。catalogue 回列表，details 回作品與章節，reader 回圖片清單，render 用 Canvas 畫出帶頁碼的 PNG。以 `Response.Builder` 設 request、protocol、code、message、Content-Type 和 body。這讓網站行為和來源解析能分開閱讀。
 
-真站移除 DemoInterceptor 和它的註冊。只有站點需要時才建立 `interceptor/<Concern>Interceptor.kt`。例如只為特定圖片主機加 Referer：
+### 網路設定
+
+真站移除 `DemoInterceptor` 和它的註冊。NanoSource 預設從 `network.client.newBuilder()` 建立延遲初始化的 client，整次呼叫的逾時為 30 秒。以下示範主類別如何改讀取逾時，並將 API 和圖片分開限流。數值需按站方限制調整。
+
+```kotlin
+override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = this
+    .readTimeout(20, TimeUnit.SECONDS)
+    .rateLimit(5) { it.host == "api.example.org" }
+    .rateLimit(15) { it.host == "img.example.org" }
+
+override fun Headers.Builder.configureHeaders(): Headers.Builder =
+    set("Referer", "$baseUrl/")
+```
+
+- 在主類別引入 [`nanosource.network.rateLimit`](../../../core/src/main/kotlin/nanosource/network/RateLimit.kt)。上例分兩條規則，各自每秒均勻放行 5、15 次。[拷貝](../../../src/zh/copymanga/src/eu/kanade/tachiyomi/extension/zh/copymanga/CopyManga.kt)的 `.rateLimit(10) { it.host in ApiDomainOption.ENTRY_KEYS }` 讓一組 API 主機共用每秒 10 次。依賴偏好的攔截器應等偏好初始化後建立。要完全接管 client 才覆寫 `override val client: OkHttpClient by lazy { ... }`，此時需自行套用逾時和攔截器。需要 WebView 共用登入狀態時保留宿主 cookie jar。
+- [嬉皮](../../../src/zh/hipmh/src/eu/kanade/tachiyomi/extension/zh/hipmh/HipManga.kt)用 `configureHeaders` 設定 User-Agent 和 Referer。`get(url)`、`post(url, body)`、`put(url, body)`、`head(url)` 會帶入這些標頭，交給 `execute(request) { ... }` 發送。區塊結束會關閉回應。用 Mihon 的大寫 `GET` 或 `POST` 時，需自行傳入適用的 `headers`。
+- 純 GET 可直接用 `getHtml` 或 `getJson<T>`。JSON 預設沿用宿主設定，整個書源有其他解碼需求時才覆寫 `json`。
+- 只想為一次請求加上來源頁資訊，可用 [`get(url).fromPage(baseUrl, Fetch.XHR)`](../../../core/src/main/kotlin/nanosource/network/Http.kt)。`fromPage` 只補缺少的標頭，依資源選 `DOCUMENT`、`XHR`、`IMAGE` 或 `MEDIA`。跨來源會省略 Referer 的路徑和查詢，HTTPS 降到 HTTP 時不補 Referer 或 Origin。
+- 額外 Cookie 可用 [`addCookie`](../../../core/src/main/kotlin/nanosource/network/Cookie.kt)，只在請求符合有效範圍且沒有同名值時加入。要從 Cookie 字串取單一值，用 `cookieValue(name)`。
+- **HTTP 快取**隨請求設定。例如引入 [`nanosource.network.allowStale`](../../../core/src/main/kotlin/nanosource/network/Cache.kt)，使用 `get(url).newBuilder().cacheControl(allowStale(60)).build()`，表示可接受已過期最多 60 秒的回應。是否有快取仍取決於伺服器與 client。Vomic 的 `comicInfo` 用 `allowStale(10)`，拷貝的 `latest` 用 `allowStale(300)`。這和[單次更新共用](#詳情和章節)、[遠端選單快照](filters.md#同時載入多組遠端選項)的生命週期不同。
+
+### 自訂攔截器
+
+只有站點需要時才建立 `interceptor/<Concern>Interceptor.kt`。以下只為特定圖片主機加 Referer。
 
 ```kotlin
 internal class CoverInterceptor(private val host: String, private val referer: String) : Interceptor {
@@ -86,7 +139,7 @@ internal class CoverInterceptor(private val host: String, private val referer: S
 }
 ```
 
-在 client 上 `addInterceptor(CoverInterceptor(coverHost, baseUrl))`。若讀取錯誤 body，關閉回應或重建 body。遇到 429 尊重 Retry-After，不做無限重試。
+在 `configureClient()` 內呼叫 `addInterceptor(CoverInterceptor(coverHost, baseUrl))`。若讀取錯誤 body，關閉回應或重建 body。遇到 429 尊重 Retry-After，不做無限重試。
 
 ## 6. 有真實需求才加入的檔案
 
@@ -115,7 +168,15 @@ internal fun PreferenceScreen.addQuality() {
 }
 ```
 
-主類別加 `ConfigurableSource`，先 `private val preferences = getPreferences()`，再建立 client。實作 `override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addQuality()`。載入章節時把 `preferences.quality` 傳給 API 組 URL。重開設定畫面確認值持久化。
+主類別加 `ConfigurableSource`，先 `private val preferences = getPreferences()`，再建立 client。想延後讀取時用 [`private val preferences by getPreferencesLazy()`](../../../core/src/main/kotlin/nanosource/utils/Preferences.kt)。實作 `override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addQuality()`。載入章節時把 `preferences.quality` 傳給 API 組 URL。重開設定畫面確認值持久化。
+
+### 鏡像站
+
+若網站有多個固定入口，用 [`nanosource.source.Mirrors`](../../../core/src/main/kotlin/nanosource/source/Mirrors.kt) 核對使用者選擇和貼入的網址。參考[包子的 Preferences.kt](../../../src/zh/baozimanhuaplus/src/eu/kanade/tachiyomi/extension/zh/baozimanhuaplus/Preferences.kt) 與[漫蛙的 Preferences.kt](../../../src/zh/manwayuplus/src/eu/kanade/tachiyomi/extension/zh/manwayuplus/Preferences.kt)。
+
+- `val siteMirrors = Mirrors(sites, default)` 接受純主機名或 HTTPS 來源網址。`default` 要出現在清單中。用 `siteMirrors.current(saved)` 取得目前選擇或預設的 HTTPS 網址，保留舊版的偏好 key 和儲存格式。
+- `Preferences.kt` 用 `siteMirrors.preference(context, key, title, labels)` 建立網站選單。顯示標籤和站點一一對應，省略 `labels` 時顯示站點原值。
+- 主類別用 `override fun accepts(url: HttpUrl): Boolean = siteMirrors.accepts(url)` 比對 HTTPS 主機及連接埠，排除含帳密的網址。`mangaPath` 仍要驗證站內路徑。
 
 ### language/Translate.kt
 
