@@ -4,7 +4,7 @@ ext {
     extName = 'HipManga'
     extClass = '.HipManga'
     extLang = 'zh'
-    extVersionCode = 1
+    extVersionCode = 2
     extBaseUrl = 'https://m.hipmh.com'
     isNsfw = true
 }

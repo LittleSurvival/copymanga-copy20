@@ -4,7 +4,7 @@ ext {
     extName = 'CopyManga'
     extClass = '.CopyManga'
     extLang = 'zh'
-    extVersionCode = 89
+    extVersionCode = 90
     extBaseUrl = 'https://www.copy5000.com'
     isNsfw = true
 }

@@ -4,7 +4,7 @@ ext {
     extName = 'VomicMHPlus'
     extClass = '.VomicMHPlus'
     extLang = 'zh'
-    extVersionCode = 4
+    extVersionCode = 5
     extBaseUrl = 'https://vomicmh.com/'
     isNsfw = false
 }

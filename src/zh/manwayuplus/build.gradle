@@ -4,7 +4,7 @@ ext {
     extName = 'ManwaYuPlus'
     extClass = '.ManwaYuPlus'
     extLang = 'zh'
-    extVersionCode = 11
+    extVersionCode = 12
     extBaseUrl = 'https://manwari.cc/'
     isNsfw = true
 }

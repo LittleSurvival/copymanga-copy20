@@ -4,7 +4,7 @@ ext {
     extName = 'BaoziManhuaPlus'
     extClass = '.BaoziManhuaPlus'
     extLang = 'zh'
-    extVersionCode = 8
+    extVersionCode = 9
     extBaseUrl = 'https://tw.webmota.com/'
     isNsfw = false
 }
