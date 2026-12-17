@@ -2,10 +2,10 @@
   {
     "name": "Tachiyomi: CopyManga",
     "pkg": "eu.kanade.tachiyomi.extension.zh.copymanga",
-    "apk": "tachiyomi-zh.copymanga-v1.6.89.apk",
+    "apk": "tachiyomi-zh.copymanga-v1.6.90.apk",
     "lang": "zh",
-    "code": 89,
-    "version": "1.6.89",
+    "code": 90,
+    "version": "1.6.90",
     "nsfw": 1,
     "sources": [
       {
@@ -19,10 +19,10 @@
   {
     "name": "Tachiyomi: VomicMHPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.vomicmh",
-    "apk": "tachiyomi-zh.vomicmh-v1.6.4.apk",
+    "apk": "tachiyomi-zh.vomicmh-v1.6.5.apk",
     "lang": "zh",
-    "code": 4,
-    "version": "1.6.4",
+    "code": 5,
+    "version": "1.6.5",
     "nsfw": 0,
     "sources": [
       {
@@ -36,10 +36,10 @@
   {
     "name": "Tachiyomi: BaoziManhuaPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.baozimanhuaplus",
-    "apk": "tachiyomi-zh.baozimanhuaplus-v1.6.8.apk",
+    "apk": "tachiyomi-zh.baozimanhuaplus-v1.6.9.apk",
     "lang": "zh",
-    "code": 8,
-    "version": "1.6.8",
+    "code": 9,
+    "version": "1.6.9",
     "nsfw": 0,
     "sources": [
       {
@@ -53,10 +53,10 @@
   {
     "name": "Tachiyomi: ManwaYuPlus",
     "pkg": "eu.kanade.tachiyomi.extension.zh.manwayuplus",
-    "apk": "tachiyomi-zh.manwayuplus-v1.6.11.apk",
+    "apk": "tachiyomi-zh.manwayuplus-v1.6.12.apk",
     "lang": "zh",
-    "code": 11,
-    "version": "1.6.11",
+    "code": 12,
+    "version": "1.6.12",
     "nsfw": 1,
     "sources": [
       {
@@ -80,8 +80,8 @@
         "baseUrl": "https://m.hipmh.com"
       }
     ],
-    "apk": "tachiyomi-zh.hipmh-v1.6.1.apk",
-    "code": 1,
-    "version": "1.6.1"
+    "apk": "tachiyomi-zh.hipmh-v1.6.2.apk",
+    "code": 2,
+    "version": "1.6.2"
   }
 ]
