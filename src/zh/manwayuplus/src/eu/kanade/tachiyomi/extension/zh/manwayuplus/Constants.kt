@@ -34,13 +34,13 @@ enum class ApiHostOption(
         val DEFAULT: String = LINE1.host
 
         val LEGACY_API_HOSTS = mapOf(
-            "https://manwali.cc" to ApiHostOption.LINE1.host,
-            "https://www.manwali.cc" to ApiHostOption.LINE1.host,
-            "https://www.manwaan.cc" to ApiHostOption.LINE2.host,
-            "https://www.manwaye.cc" to ApiHostOption.LINE3.host,
-            "https://www.manware.cc" to ApiHostOption.LINE4.host,
-            "https://www.manwaqi.cc" to ApiHostOption.LINE5.host,
-            "https://www.manwana.cc" to ApiHostOption.LINE6.host,
+            "https://manwali.cc" to LINE1.host,
+            "https://www.manwali.cc" to LINE1.host,
+            "https://www.manwaan.cc" to LINE2.host,
+            "https://www.manwaye.cc" to LINE3.host,
+            "https://www.manware.cc" to LINE4.host,
+            "https://www.manwaqi.cc" to LINE5.host,
+            "https://www.manwana.cc" to LINE6.host,
         )
     }
 }
