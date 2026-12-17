@@ -14,6 +14,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 class ImageCDNInterceptor(
@@ -23,32 +24,55 @@ class ImageCDNInterceptor(
     @Volatile
     private var cachedAesKey = preferences.aesKey
 
+    private val coverFailures = ConcurrentHashMap<String, Long>()
+
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
-        if (!request.url.isImage()) return chain.proceed(request)
+        if (request.method != "GET" || !request.url.isImage()) return chain.proceed(request)
+        if (!request.url.isHttps) return fetchImage(chain, request)
 
-        // Website covers use the API's image URL, which can include an origin-only port.
         val isCover = "cover" in request.url.pathSegments
-        val newUrl = request.url.newBuilder()
-            .host(preferences.imageHost)
+        val host = preferences.imageHost
+        // Avoid queueing a whole grid of covers behind the same unreachable host.
+        if (isCover) {
+            val failedAt = coverFailures[host]
+            if (failedAt != null && System.nanoTime() - failedAt < COVER_COOLDOWN_NANOS) {
+                return fetchImage(chain, request)
+            }
+        }
+
+        // Cover URLs may include an origin-only port. Keep it only on the fallback request.
+        val cdnUrl = request.url.newBuilder()
+            .host(host)
             .apply { if (isCover) port(HttpUrl.defaultPort(request.url.scheme)) }
             .build()
-        val cdnRequest = request.newBuilder().url(newUrl).build()
-        val preferredRequest = if (isCover) request else cdnRequest
-        if (newUrl == request.url || !request.url.isHttps || request.method != "GET") {
-            return fetchImage(chain, preferredRequest)
-        }
+        if (cdnUrl == request.url) return fetchImage(chain, request)
 
-        // Leave time for the fallback within the source client's call timeout.
-        val preferredChain = chain
-            .withConnectTimeout(CDN_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .withReadTimeout(CDN_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        return try {
-            fetchImage(preferredChain, preferredRequest)
+        val cdnRequest = request.newBuilder()
+            .url(cdnUrl)
+            .removeHeader("Authorization")
+            .removeHeader("Cookie")
+            .build()
+        val timeout = if (isCover) COVER_TIMEOUT_SECONDS else CDN_TIMEOUT_SECONDS
+        val cdnChain = chain
+            .withConnectTimeout(timeout, TimeUnit.SECONDS)
+            .withReadTimeout(timeout, TimeUnit.SECONDS)
+        val response = try {
+            fetchImage(cdnChain, cdnRequest)
         } catch (e: IOException) {
             if (chain.call().isCanceled()) throw e
-            fetchImage(chain, if (isCover) cdnRequest else request)
+            if (isCover) coverFailures[host] = System.nanoTime()
+            return fetchImage(chain, request)
         }
+
+        if (!isCover || chain.call().isCanceled()) return response
+        if (response.isSuccessful) {
+            coverFailures.remove(host)
+            return response
+        }
+        if (response.code in NO_RETRY || response.header("Retry-After") != null) return response
+        response.close()
+        return fetchImage(chain, request)
     }
 
     private fun fetchImage(chain: Interceptor.Chain, request: Request): Response {
@@ -124,8 +148,11 @@ class ImageCDNInterceptor(
     }
 
     private companion object {
+        const val COVER_TIMEOUT_SECONDS = 3
         const val CDN_TIMEOUT_SECONDS = 8
         const val IV_SIZE = 16
+        val COVER_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(15)
+        val NO_RETRY = setOf(401, 403, 429)
         val AES_KEY_RE = Regex("""AES_KEY\s*:\s*['"]([^'"]+)['"]""")
         val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
         val KEY_LOCK = Any()
