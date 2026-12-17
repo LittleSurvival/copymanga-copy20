@@ -14,7 +14,7 @@ HTML 範例直接讀網頁。REST 的 dataUrl 會多一段 `/api/v1`，例如 `/
 
 ## 2. HtmlExample.kt、RestExample.kt 與 Filter.kt
 
-在主類別 `import nanosource.NanoSource`，繼承 `NanoSource()`，提供 `id`、`name`、`lang`、`baseUrl`。單語能無參數建立，多語將身分改成建構參數交給 Factory。若有偏好設定，同時實作 `ConfigurableSource`，見第 6 節。
+在主類別 `import nanosource.NanoSource`，繼承 `NanoSource()`，提供 `id`、`name`、`lang`、`baseUrl`。單語能無參數建立，多語將身分改成建構參數交給 Factory。要提供書源專屬選項時，依[設定頁教學](#preferenceskt)覆寫 `PreferenceScreen.sourcePreferences()`。
 
 - `popular(page)`、`latest(page)` 先查[榜單、最近更新與分頁](catalogue.md)。四個範例都把排序傳給 `api.books`，同站的熱門和最新也可以分別走 HTML 和 JSON。
 - `search(page, query, filters)` 先看[文字搜尋和分類是否共用端點](search.md)。`filters()` 每次建立新選單，`Filter.kt` 將標籤和網站代碼配對，例如戀愛與 Romance 都送 `42`。遠端題材和作者按[篩選教學](filters.md)分開載入。
@@ -145,6 +145,10 @@ internal class CoverInterceptor(private val host: String, private val referer: S
 
 ### Preferences.kt
 
+繼承 `NanoSource()` 後，打開來源設定就會看到「本插件資訊」。沒有其他選項時，省略 `Preferences.kt` 和 `sourcePreferences()`。新書源不用宣告 `ConfigurableSource`、複製社群連結或自行建立資訊列。
+
+[`NanoSource.setupPreferenceScreen`](../../../core/src/main/kotlin/nanosource/NanoSource.kt) 是 `final`。它先加上[共用資訊列](../../../core/src/main/kotlin/nanosource/utils/Preferences.kt)，再呼叫 `screen.sourcePreferences()`。書源只覆寫後者。這是 Kotlin 成員擴充函式，裡面的 `this` 是 `PreferenceScreen`，可以直接使用 `context` 和 `addPreference(...)`，不用呼叫 `super`。
+
 以圖片品質為例，在 Constants.kt 宣告 `internal const val QUALITY = "quality"`。在 Preferences.kt 提供合法值、預設值、讀取器與畫面。先確認站方真的支援這兩個值。
 
 ```kotlin
@@ -168,7 +172,17 @@ internal fun PreferenceScreen.addQuality() {
 }
 ```
 
-主類別加 `ConfigurableSource`，先 `private val preferences = getPreferences()`，再建立 client。想延後讀取時用 [`private val preferences by getPreferencesLazy()`](../../../core/src/main/kotlin/nanosource/utils/Preferences.kt)。實作 `override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addQuality()`。載入章節時把 `preferences.quality` 傳給 API 組 URL。重開設定畫面確認值持久化。
+在主類別匯入 `androidx.preference.PreferenceScreen` 和 `nanosource.utils.getPreferences`，把下面兩段放在類別裡。若 client 會讀取設定，先初始化 `preferences`。
+
+```kotlin
+private val preferences = getPreferences()
+
+override fun PreferenceScreen.sourcePreferences() = addQuality()
+```
+
+載入章節時把 `preferences.quality` 傳給 API 組 URL。需要延後讀取時可用 [`private val preferences by getPreferencesLazy()`](../../../core/src/main/kotlin/nanosource/utils/Preferences.kt)。多個選項放在同一個函式中，參考[嬉皮漫畫](../../../src/zh/hipmh/src/eu/kanade/tachiyomi/extension/zh/hipmh/HipManga.kt)。多語來源可像 [RestExample](../../../example/all/restexample/src/eu/kanade/tachiyomi/extension/all/restexample/RestExample.kt) 一樣呼叫 `addReaderSettings(lang)`，依當前實例的語言顯示選項。
+
+**遷移舊書源**時移除手寫的資訊列、對應的 key 與重複文案。資訊列的 key 由 core 用 `private const val EXTENSION_INFO_KEY` 統一定義。這一列只供閱讀和複製，舊值無需遷移。將其餘設定按原順序接到 `sourcePreferences()`，保留登入、線路和畫質等既有偏好 key 與儲存格式。
 
 ### 鏡像站
 

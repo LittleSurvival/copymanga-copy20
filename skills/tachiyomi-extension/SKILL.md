@@ -46,6 +46,7 @@ description: 用 NanoSource 撰寫、遷移與驗證 Tachiyomi 書源。參考�
 - **最新**預設開啟。網站沒有更新列表時，依[停用最新的寫法](references/catalogue.md#最新指的是什麼)設定 `supportsLatest = false`，仍需實作 `latest`。
 - **選單**可覆寫 `fun filters(): FilterList`，Mihon 呼叫 `getFilterList()` 時會建立新選單。題材和作者需分別連網時，用[多組 `filterData`](references/filters.md#同時載入多組遠端選項)。
 - **貼上網址**由 [`mangaPath(url)` 或 `mangasByUrl(...)`](references/search.md#搜尋框貼上網址) 處理。一般文字與空詞分類才進 `search`。
+- **來源設定**由 NanoSource 自動加入「本插件資訊」。要加畫質、線路等選項時，只需覆寫 [`PreferenceScreen.sourcePreferences()`](references/implementation.md#preferenceskt)。沒有其他設定就省略。
 - **自訂請求**見[詳情與章節如何共用回應](references/implementation.md#詳情和章節)與[網路、標頭及快取](references/implementation.md#網路設定)。
 
 [Gradle 版本目錄](../../gradle/libs.versions.toml) 保留 [Keiyoushi 的 extensions-lib](https://github.com/keiyoushi/extensions-lib) `42255ee5fa`。[common.gradle](../../common.gradle) 以 `compileOnly(libs.bundles.common)` 引用，執行時由 Mihon 提供。查閱對應版本的 [Source](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/Source.kt)、[HttpSource](https://github.com/keiyoushi/extensions-lib/blob/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/online/HttpSource.kt) 和[回傳模型](https://github.com/keiyoushi/extensions-lib/tree/42255ee5fa96d9425697b7c143587483207308d1/library/src/main/java/eu/kanade/tachiyomi/source/model)，新書源不用重複加入依賴。
