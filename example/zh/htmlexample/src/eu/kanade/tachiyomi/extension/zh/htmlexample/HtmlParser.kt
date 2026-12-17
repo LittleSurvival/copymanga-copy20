@@ -4,13 +4,12 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
 internal object HtmlParser {
-    fun listing(html: String, baseUrl: String): MangasPage {
-        val list = requireNotNull(Jsoup.parse(html, baseUrl).selectFirst("main#books"))
+    fun listing(document: Document, baseUrl: String): MangasPage {
+        val list = requireNotNull(document.selectFirst("main#books"))
         val books = list.select("a.book[href]").map { card(it, baseUrl) }.distinctBy { it.url }
         return MangasPage(books, list.selectFirst("a[rel=next][href]") != null)
     }

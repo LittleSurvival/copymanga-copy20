@@ -21,6 +21,9 @@ internal object ApiRepo {
 
     fun detailLink(baseUrl: String, manga: SManga): String = "$baseUrl${manga.url}"
 
+    fun mangaPath(url: HttpUrl): String? = url.encodedPath.removeSuffix("/")
+        .takeIf { it.matches(Regex("/comic/[A-Za-z0-9_-]+")) }
+
     fun searchLink(baseUrl: String, query: String): HttpUrl = "$baseUrl$SEARCH_PATH".toHttpUrl().newBuilder()
         .addQueryParameter("q", query)
         .build()

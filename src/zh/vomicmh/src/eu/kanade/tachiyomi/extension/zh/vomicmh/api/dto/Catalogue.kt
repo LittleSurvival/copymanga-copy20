@@ -3,29 +3,15 @@ package eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto
 import eu.kanade.tachiyomi.extension.zh.vomicmh.CCOption
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.ApiRepo
 import eu.kanade.tachiyomi.extension.zh.vomicmh.language.Translate
+import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.SManga
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-typealias ComicsListResult = List<ComicSummary>
-
-fun ComicsListResult.hasNextComicList(): Boolean = size >= ApiRepo.LIST_LIMIT
-
-typealias LatestResult = List<ComicSummary>
-
-fun LatestResult.hasNextLatestResult(): Boolean = size >= ApiRepo.LIST_LIMIT
-
-typealias PopularResult = List<ComicSummary>
-
-fun PopularResult.hasNextPopularResult(): Boolean = size >= ApiRepo.LIST_LIMIT
-
-typealias RanksResult = List<ComicSummary>
-
-fun RanksResult.hasNextRankResult(): Boolean = size >= ApiRepo.RANK_LIMIT
-
-typealias SearchResult = List<ComicSummary>
-
-fun SearchResult.hasNextSearchResult(): Boolean = size >= ApiRepo.SEARCH_LIMIT
+internal fun List<ComicSummary>.toMangasPage(option: CCOption, limit: Int): MangasPage {
+    check(isNotEmpty()) { "沒有找到相關漫畫" }
+    return MangasPage(map { it.toSManga(option) }, hasNextPage = size >= limit)
+}
 
 @Serializable
 data class ComicSummary(

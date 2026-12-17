@@ -1,7 +1,28 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
     <application>
-
+        <activity
+            android:name="nanosource.source.UrlActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <meta-data android:name="nanosource.mangaPath" android:value="/comic2?/[A-Za-z0-9_-]+/?" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.mangacopy.com" />
+                <data android:host="www.copy20.com" />
+                <data android:host="www.2026copy.com" />
+                <data android:host="www.copy3000.com" />
+                <data android:host="www.copy4000.com" />
+                <data android:host="www.copy5000.com" />
+                <data android:host="m.manga2025.com" />
+                <data android:host="www.manga2025.com" />
+                <data android:pathPrefix="/comic/" />
+                <data android:pathPrefix="/comic2/" />
+            </intent-filter>
+        </activity>
     </application>
-
 </manifest>

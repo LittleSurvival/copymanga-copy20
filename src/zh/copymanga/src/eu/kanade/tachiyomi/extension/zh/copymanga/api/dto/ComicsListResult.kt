@@ -16,7 +16,8 @@ data class ComicsListResult(
     val limit: Int,
     val offset: Int,
 ) {
-    fun hasNext(): Boolean = total >= offset + limit
+    // /comics can still return one book at offset == total, unlike /recs, /ranks and /search/comic.
+    fun hasNext(): Boolean = list.isNotEmpty() && offset + limit <= total
 }
 
 @Serializable

@@ -5,14 +5,15 @@ import android.content.SharedPreferences
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import nanosource.source.Mirrors
 
 object Preferences {
+    internal val siteMirrors = Mirrors(ApiHostOption.ENTRY_VALUES.toList(), ApiHostOption.DEFAULT)
+
     val SharedPreferences.apiHost: String
         get() {
-            val savedHost = getString(PreferenceKeys.API_HOST, ApiHostOption.DEFAULT)?.trimEnd('/')
-            return ApiHostOption.LEGACY_API_HOSTS[savedHost]
-                ?: ApiHostOption.values().firstOrNull { it.host == savedHost }?.host
-                ?: ApiHostOption.DEFAULT
+            val savedHost = getString(PreferenceKeys.API_HOST, null)?.trimEnd('/')
+            return siteMirrors.current(ApiHostOption.LEGACY_API_HOSTS[savedHost] ?: savedHost)
         }
 
     val SharedPreferences.imageHost: String
@@ -40,14 +41,7 @@ object Preferences {
             setDefaultValue(PluginMetaData.EXTENSION_INFO)
             setOnPreferenceChangeListener { _, _ -> false }
         },
-        ListPreference(context).apply {
-            key = PreferenceKeys.API_HOST
-            title = "網站線路"
-            summary = "%s"
-            entries = ApiHostOption.ENTRIES
-            entryValues = ApiHostOption.ENTRY_VALUES
-            setDefaultValue(ApiHostOption.DEFAULT)
-        },
+        siteMirrors.preference(context, PreferenceKeys.API_HOST, "網站線路", ApiHostOption.ENTRIES),
         ListPreference(context).apply {
             key = PreferenceKeys.IMAGE_HOST
             title = "圖片線路"

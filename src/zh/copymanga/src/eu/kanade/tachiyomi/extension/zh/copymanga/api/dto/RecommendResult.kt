@@ -16,7 +16,7 @@ data class RecommendResult(
     val offset: Int,
     val list: List<Recommendation>,
 ) {
-    fun hasNext(): Boolean = total >= offset + limit
+    fun hasNext(): Boolean = list.isNotEmpty() && offset + limit < total
 }
 
 @Serializable

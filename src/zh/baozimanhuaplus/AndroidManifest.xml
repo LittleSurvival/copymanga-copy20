@@ -1,7 +1,35 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
     <application>
-
+        <activity
+            android:name="nanosource.source.UrlActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <meta-data android:name="nanosource.mangaPath" android:value="/comic/[A-Za-z0-9_-]+/?" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.baozimh.com" />
+                <data android:host="cn.baozimh.com" />
+                <data android:host="tw.baozimh.com" />
+                <data android:host="cn.webmota.com" />
+                <data android:host="tw.webmota.com" />
+                <data android:host="www.webmota.com" />
+                <data android:host="cn.kukuc.co" />
+                <data android:host="tw.kukuc.co" />
+                <data android:host="www.kukuc.co" />
+                <data android:host="cn.twmanga.com" />
+                <data android:host="tw.twmanga.com" />
+                <data android:host="www.twmanga.com" />
+                <data android:host="cn.dinnerku.com" />
+                <data android:host="tw.dinnerku.com" />
+                <data android:host="www.dinnerku.com" />
+                <data android:host="www.twbzmg.com" />
+                <data android:pathPrefix="/comic/" />
+            </intent-filter>
+        </activity>
     </application>
-
 </manifest>

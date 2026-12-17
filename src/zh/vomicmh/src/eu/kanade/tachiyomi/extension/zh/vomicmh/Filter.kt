@@ -1,15 +1,10 @@
 package eu.kanade.tachiyomi.extension.zh.vomicmh
 
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.ApiRepo
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.ThemeResult
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.parseResult
-import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import okhttp3.OkHttpClient
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.Response
 
 internal data class Tag(val name: String, val pathWord: String)
 
@@ -40,7 +35,7 @@ internal class ThemeFilter(private val options: List<Tag>) : Filter.Select<Strin
 
 internal class RefreshThemeInfo : Filter.Select<String>(
     name = "主题",
-    values = arrayOf("请先加载热门或最新，再重置筛选以显示主题"),
+    values = arrayOf("主题尚未加载，请稍后重置筛选"),
 )
 
 internal class SortFilter : Filter.Select<String>(
@@ -82,39 +77,21 @@ internal class RankFilter : Filter.Select<String>(
     val value: String get() = rankFilter.getOrElse(state) { rankFilter.first() }.pathWord
 }
 
-internal class VomicFilters(private val client: OkHttpClient) {
-    private val loading = AtomicBoolean()
-
-    @Volatile
-    private var themes: List<Tag> = emptyList()
-
-    suspend fun resetThemeFilter() {
-        if (themes.isNotEmpty() || !loading.compareAndSet(false, true)) return
-        try {
-            val response = client.newCall(GET(ApiRepo.THEME_URL)).awaitSuccess()
-            val tags = response.use { parseResult<ThemeResult>(it) }
-            if (tags.isNotEmpty()) themes = listOf(Tag("全部", "0")) + tags.map { Tag(it.name, it.id.toString()) }
-        } catch (_: IOException) {
-            // Theme metadata is optional. The next catalogue load will retry.
-        } finally {
-            loading.set(false)
-        }
-    }
-
-    fun getFilterList(): FilterList {
-        val options = themes
-        val theme = if (options.isEmpty()) RefreshThemeInfo() else ThemeFilter(options)
-        return FilterList(
-            Filter.Header("本插件唯一更新地址為Github(made by thenano)"),
-            Filter.Separator(),
-            Filter.Header("搜索時無效"),
-            RankFilter(),
-            Filter.Separator(),
-            Filter.Header("搜索和查看排行榜時無效"),
-            theme,
-            SortFilter(),
-            ProcessFilter(),
-            CreativityFilter(),
-        )
-    }
+internal fun parseThemes(response: Response): List<Tag>? {
+    val tags = parseResult<ThemeResult>(response)
+    if (tags.isEmpty()) return null
+    return listOf(Tag("全部", "0")) + tags.map { Tag(it.name, it.id.toString()) }
 }
+
+internal fun vomicFilters(themes: List<Tag>?): FilterList = FilterList(
+    Filter.Header("本插件唯一更新地址為Github(made by thenano)"),
+    Filter.Separator(),
+    Filter.Header("搜索時無效"),
+    RankFilter(),
+    Filter.Separator(),
+    Filter.Header("搜索和查看排行榜時無效"),
+    if (themes.isNullOrEmpty()) RefreshThemeInfo() else ThemeFilter(themes),
+    SortFilter(),
+    ProcessFilter(),
+    CreativityFilter(),
+)

@@ -9,7 +9,7 @@ android {
         minSdk = 21
     }
 
-    namespace = "keiyoushi.core"
+    namespace = "nanosource.core"
 
     buildFeatures {
         resValues = false

@@ -14,7 +14,7 @@ data class SearchResult(
     val limit: Int,
     val offset: Int,
 ) {
-    fun hasNext(): Boolean = total >= offset + limit
+    fun hasNext(): Boolean = list.isNotEmpty() && offset + limit < total
 }
 
 @Serializable

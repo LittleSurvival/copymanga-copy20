@@ -76,11 +76,18 @@ object ApiRepo {
         .addQueryParameter("limit", limit.toString())
         .build().toString()
 
-    fun isRank(url: HttpUrl): Boolean = url.pathSegments.last() == RANKS
-
     fun isDetail(url: HttpUrl): Boolean = url.pathSegments.last() == DETAILS
 
     fun website(path: String): String = "${PluginMetaData.BASE_URL}$path"
+
+    fun accepts(url: HttpUrl): Boolean =
+        url.host == PluginMetaData.BASE_URL.toHttpUrl().host && url.port == HttpUrl.defaultPort(url.scheme)
+
+    fun mangaPath(path: String): String? {
+        if (!path.startsWith("/detail/")) return null
+        val id = path.removeSuffix("/").removePrefix("/detail/").toIntOrNull() ?: return null
+        return if (id > 0) comicPath(id) else null
+    }
 
     fun comicPath(id: Int): String = "detail/$id"
 

@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.extension.zh.copymanga.special
 
-import android.annotation.SuppressLint
-import android.app.Application
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.Handler
@@ -37,13 +35,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import nanosource.network.cookieValue
+import nanosource.utils.runWebView
 import okhttp3.FormBody
 import okhttp3.Headers.Companion.toHeaders
 import okhttp3.OkHttpClient
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.coroutines.resume
@@ -195,91 +191,59 @@ class TokenProvider(
         }
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    private suspend fun getToken(url: String, cookieName: String = "token"): String = withContext(Dispatchers.Main) {
-        var webView: WebView? = null
-        try {
-            withTimeout(15_000) {
-                suspendCancellableCoroutine { continuation ->
-                    val completed = AtomicBoolean(false)
-                    fun complete(token: String) {
-                        if (completed.compareAndSet(false, true)) continuation.resume(token)
+    private suspend fun getToken(url: String, cookieName: String = "token"): String = runWebView {
+        suspendCancellableCoroutine { continuation ->
+            val completed = AtomicBoolean(false)
+            fun complete(token: String) {
+                if (completed.compareAndSet(false, true)) continuation.resume(token)
+            }
+            fun fail(error: Throwable) {
+                if (completed.compareAndSet(false, true)) continuation.resumeWithException(error)
+            }
+            settings.databaseEnabled = true
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+            addJavascriptInterface(
+                object {
+                    @JavascriptInterface
+                    fun sendToken(token: String) {
+                        complete(token)
                     }
-                    fun fail(error: Throwable) {
-                        if (completed.compareAndSet(false, true)) continuation.resumeWithException(error)
-                    }
-                    val app: Application = Injekt.get()
-                    webView = WebView(app).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        settings.databaseEnabled = true
-                        CookieManager.getInstance().setAcceptCookie(true)
-                        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                },
+                "Native",
+            )
+            webViewClient = object : WebViewClient() {
+                @RequiresApi(Build.VERSION_CODES.M)
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: WebResourceError,
+                ) {
+                    if (request.isForMainFrame) fail(RuntimeException("WebView 載入失敗"))
+                }
 
-                        addJavascriptInterface(
-                            object {
-                                @JavascriptInterface
-                                fun sendToken(token: String) {
-                                    complete(token)
-                                }
-                            },
-                            "Native",
-                        )
-                        webViewClient = object : WebViewClient() {
-                            @RequiresApi(Build.VERSION_CODES.M)
-                            override fun onReceivedError(
-                                view: WebView,
-                                request: WebResourceRequest,
-                                error: WebResourceError,
-                            ) {
-                                fail(RuntimeException("WebView load error: ${error.description}"))
-                            }
-
-                            override fun shouldInterceptRequest(
-                                view: WebView,
-                                request: WebResourceRequest,
-                            ): WebResourceResponse? {
-                                val reqUrl = request.url.toString()
-                                if (reqUrl.endsWith(ApiRepo.CONFIG)) {
-                                    request.requestHeaders.toHeaders()["Authorization"]?.let {
-                                        if (it.startsWith("Token ")) {
-                                            val token = it.removePrefix("Token ").trim()
-                                            complete(token)
-                                        }
-                                    }
-                                }
-                                return super.shouldInterceptRequest(view, request)
-                            }
-
-                            override fun onPageFinished(view: WebView, finishedUrl: String) {
-                                val cookieString = CookieManager.getInstance().getCookie(url)
-                                val tokenValue = cookieString
-                                    ?.split(";")
-                                    ?.map { it.trim() }
-                                    ?.firstOrNull { it.startsWith("$cookieName=") }
-                                    ?.substringAfter("$cookieName=")
-                                tokenValue?.let {
-                                    complete(it)
-                                }
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: WebResourceRequest,
+                ): WebResourceResponse? {
+                    val reqUrl = request.url.toString()
+                    if (reqUrl.endsWith(ApiRepo.CONFIG)) {
+                        request.requestHeaders.toHeaders()["Authorization"]?.let {
+                            if (it.startsWith("Token ")) {
+                                val token = it.removePrefix("Token ").trim()
+                                complete(token)
                             }
                         }
                     }
-                    webView?.loadUrl(url)
+                    return super.shouldInterceptRequest(view, request)
+                }
+
+                override fun onPageFinished(view: WebView, finishedUrl: String) {
+                    CookieManager.getInstance().getCookie(url)?.cookieValue(cookieName)?.let(::complete)
                 }
             }
-        } finally {
-            // Completion, timeout and cancellation all dispose the WebView on the main thread.
-            webView?.destroyAll()
-        }
-    }
-
-    private fun WebView.destroyAll() {
-        try {
-            stopLoading()
-            removeAllViews()
-            destroy()
-        } catch (_: Exception) {
-            // The WebView may already have been disposed by the host.
+            loadUrl(url)
         }
     }
 }

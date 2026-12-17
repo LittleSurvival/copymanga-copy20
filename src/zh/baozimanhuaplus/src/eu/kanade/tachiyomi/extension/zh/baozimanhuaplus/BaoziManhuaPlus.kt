@@ -13,62 +13,54 @@ import eu.kanade.tachiyomi.extension.zh.baozimanhuaplus.interceptor.AppBypassInt
 import eu.kanade.tachiyomi.extension.zh.baozimanhuaplus.interceptor.ExceptionInterceptor
 import eu.kanade.tachiyomi.extension.zh.baozimanhuaplus.interceptor.ImageCDNInterceptor
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
-import eu.kanade.tachiyomi.source.online.HttpSource
-import keiyoushi.utils.firstInstance
-import keiyoushi.utils.getPreferences
+import nanosource.NanoSource
+import nanosource.utils.asJsoup
+import nanosource.utils.firstInstance
+import nanosource.utils.getPreferences
 import okhttp3.CacheControl
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
 import java.util.concurrent.TimeUnit
 
-class BaoziManhuaPlus : HttpSource(), ConfigurableSource {
+class BaoziManhuaPlus : NanoSource(), ConfigurableSource {
     override val id: Long = PluginMetaData.ID
     override val name: String = PluginMetaData.NAME
     override val lang: String = PluginMetaData.LANG
-    override val supportsLatest: Boolean = true
 
     private val preferences: SharedPreferences = getPreferences()
     override val baseUrl: String get() = preferences.httpDomain
 
-    override val client: OkHttpClient = buildClient()
     private val httpCache: CacheControl = CacheControl.Builder()
         .maxAge(0, TimeUnit.SECONDS)
         .build()
 
-    private fun buildClient(): OkHttpClient = network.client.newBuilder()
-        // Keep Mihon's cookie jar and timeout so WebView clearance survives the retry.
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = this
+        // WebView verification relies on Mihon's cookie jar and its full call timeout.
+        .callTimeout(network.client.callTimeoutMillis.toLong(), TimeUnit.MILLISECONDS)
         .apply {
-            // Validate only after Mihon's Cloudflare interceptor has attempted recovery.
+            // Inspect failures only after Mihon's Cloudflare interceptor has attempted recovery.
             interceptors().add(0, ExceptionInterceptor())
         }
         .addInterceptor(ImageCDNInterceptor(preferences))
         .addInterceptor(AppBypassInterceptor())
         .addInterceptor(AntiWatermarkInterceptor(preferences))
-        .build()
 
     // The latest page is a single HTML list, while popular and filtered lists are paged JSON.
-    private fun latestUpdatesRequest(): Request = GET(ApiRepo.latestUpdateLink(baseUrl))
-
-    override suspend fun getLatestUpdates(page: Int): MangasPage =
-        client.newCall(latestUpdatesRequest()).awaitSuccess().use { response ->
+    override suspend fun latest(page: Int): MangasPage =
+        execute(GET(ApiRepo.latestUpdateLink(baseUrl))) { response ->
             val mangas = HtmlParser.latestUpdatesSelector(response.asJsoup()).map { element ->
                 HtmlParser.latestUpdatesFromElement(element).apply { setUrlWithoutDomain(url) }
             }
             MangasPage(mangas, hasNextPage = false)
         }
-
-    private fun popularMangaRequest(page: Int): Request = GET(ApiRepo.popularManga(baseUrl, page))
 
     private fun popularMangaParse(response: Response): MangasPage {
         val result = parseResult<ComicList>(response)
@@ -79,31 +71,20 @@ class BaoziManhuaPlus : HttpSource(), ConfigurableSource {
         )
     }
 
-    override suspend fun getPopularManga(page: Int): MangasPage =
-        client.newCall(popularMangaRequest(page)).awaitSuccess().use { popularMangaParse(it) }
+    override suspend fun popular(page: Int): MangasPage =
+        execute(GET(ApiRepo.popularManga(baseUrl, page)), ::popularMangaParse)
 
     private fun mangaDetailsRequest(manga: SManga): Request = GET(getMangaUrl(manga), cache = httpCache)
 
-    override suspend fun getMangaUpdate(
-        manga: SManga,
-        chapters: List<SChapter>,
-        fetchDetails: Boolean,
-        fetchChapters: Boolean,
-    ): SMangaUpdate {
-        if (!fetchDetails && !fetchChapters) return SMangaUpdate(manga, chapters)
-        val document = client.newCall(mangaDetailsRequest(manga)).awaitSuccess().use { it.asJsoup() }
-        val details = if (fetchDetails) {
-            HtmlParser.mangaDetailsParse(document, preferences.ccOption).apply { url = manga.url }
-        } else {
-            manga
-        }
-        return SMangaUpdate(details, if (fetchChapters) HtmlParser.chapterListParse(document) else chapters)
-    }
+    override suspend fun details(manga: SManga): SManga =
+        HtmlParser.mangaDetailsParse(sharedHtml(mangaDetailsRequest(manga)), preferences.ccOption)
+            .apply { url = manga.url }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> {
-        val request = GET(getChapterUrl(chapter))
-        return client.newCall(request).awaitSuccess().use { HtmlParser.pageListParse(it.asJsoup()) }
-    }
+    override suspend fun chapters(manga: SManga): List<SChapter> =
+        HtmlParser.chapterListParse(sharedHtml(mangaDetailsRequest(manga)))
+
+    override suspend fun pages(chapter: SChapter): List<Page> =
+        execute(GET(getChapterUrl(chapter))) { HtmlParser.pageListParse(it.asJsoup()) }
 
     override fun imageRequest(page: Page): Request = super.imageRequest(page).newBuilder()
         .tag(ChapterQuality::class.java, preferences.chapterQuality)
@@ -132,20 +113,20 @@ class BaoziManhuaPlus : HttpSource(), ConfigurableSource {
         }
     }
 
-    override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage =
-        client.newCall(searchMangaRequest(page, query, filters.ifEmpty { getFilterList() })).awaitSuccess().use {
-            searchMangaParse(it)
-        }
+    override suspend fun search(page: Int, query: String, filters: FilterList): MangasPage =
+        execute(searchMangaRequest(page, query, filters), ::searchMangaParse)
 
-    private fun Response.asJsoup(): Document = Jsoup.parse(body.string(), request.url.toString())
+    override fun accepts(url: HttpUrl): Boolean = Preferences.siteMirrors.accepts(url)
+
+    override fun mangaPath(url: HttpUrl): String? = ApiRepo.mangaPath(url)
 
     override fun getMangaUrl(manga: SManga): String = ApiRepo.detailLink(baseUrl, manga)
 
     override fun getChapterUrl(chapter: SChapter): String = ApiRepo.pageListLink(baseUrl, chapter)
 
-    override fun getFilterList(): FilterList = baoziFilters()
+    override fun filters(): FilterList = baoziFilters()
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
-        Preferences.initPreferences(screen.context).forEach { screen.addPreference(it) }
+        Preferences.initPreferences(screen.context).forEach(screen::addPreference)
     }
 }

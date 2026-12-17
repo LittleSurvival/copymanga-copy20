@@ -23,6 +23,11 @@ object ApiRepo {
 
     fun mangaPath(identity: String): String = "/works/$identity"
 
+    fun sitePath(url: HttpUrl): String = url.encodedPath.removePrefix("/zh").ifEmpty { "/" }
+
+    fun mangaPath(url: HttpUrl): String? = sitePath(url).removeSuffix("/")
+        .takeIf { it.matches(Regex("/works/[A-Za-z0-9_-]+")) }
+
     fun chapterPath(hid: String): String = "/chapter/$hid"
 
     fun search(query: String, page: Int): String = api("/v1/search")

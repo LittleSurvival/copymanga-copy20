@@ -6,8 +6,11 @@ import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
+import nanosource.source.Mirrors
 
 object Preferences {
+    internal val siteMirrors = Mirrors(ApiDomainOption.ENTRY_KEYS.toList(), ApiDomainOption.DEFAULT)
+
     val SharedPreferences.chapterQuality: ChapterQuality
         get() {
             val saved = getString(PreferenceKeys.CHAPTER_QUALITY, ChapterQuality.SITE.key)
@@ -15,11 +18,7 @@ object Preferences {
         }
 
     val SharedPreferences.httpDomain: String
-        get() {
-            val saved = getString(PreferenceKeys.API_OPTION, ApiDomainOption.DEFAULT)
-            val host = saved?.takeIf { it in ApiDomainOption.ENTRY_KEYS } ?: ApiDomainOption.DEFAULT
-            return "https://$host"
-        }
+        get() = siteMirrors.current(getString(PreferenceKeys.API_OPTION, null))
 
     val SharedPreferences.imageCDNHost: String?
         get() = when (val host = getString(PreferenceKeys.IMAGE_CDN, ImageCDNDomainOption.DEFAULT)) {
@@ -45,14 +44,7 @@ object Preferences {
             setDefaultValue(PluginMetaData.EXTENSION_INFO)
             setOnPreferenceChangeListener { _, _ -> false }
         },
-        ListPreference(context).apply {
-            key = PreferenceKeys.API_OPTION
-            title = "API 域名"
-            summary = "%s"
-            entries = ApiDomainOption.ENTRY
-            entryValues = ApiDomainOption.ENTRY_KEYS
-            setDefaultValue(ApiDomainOption.DEFAULT)
-        },
+        siteMirrors.preference(context, PreferenceKeys.API_OPTION, "API 域名", ApiDomainOption.ENTRY),
         ListPreference(context).apply {
             key = PreferenceKeys.IMAGE_CDN
             title = "CDN加速"

@@ -6,16 +6,9 @@ import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.ApiRepo
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.ChapterCommentResult
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.ComicDetailResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.ComicsListResult
+import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.ComicSummary
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.ContentResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.LatestResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.PopularResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.RanksResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.hasNextComicList
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.hasNextLatestResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.hasNextPopularResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.hasNextRankResult
-import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.hasNextSearchResult
+import eu.kanade.tachiyomi.extension.zh.vomicmh.api.dto.toMangasPage
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.parseResult
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.toId
 import eu.kanade.tachiyomi.extension.zh.vomicmh.interceptor.AuthorizationInterceptor
@@ -25,29 +18,23 @@ import eu.kanade.tachiyomi.extension.zh.vomicmh.language.Translate
 import eu.kanade.tachiyomi.extension.zh.vomicmh.special.TokenProvider
 import eu.kanade.tachiyomi.lib.textinterceptor.TextInterceptor
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
-import eu.kanade.tachiyomi.source.online.HttpSource
-import keiyoushi.utils.firstInstance
-import keiyoushi.utils.firstInstanceOrNull
-import keiyoushi.utils.getPreferences
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import okhttp3.CacheControl
+import nanosource.NanoSource
+import nanosource.network.allowStale
+import nanosource.utils.firstInstance
+import nanosource.utils.firstInstanceOrNull
+import nanosource.utils.getPreferences
 import okhttp3.CookieJar
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
-import java.util.concurrent.TimeUnit
 
-class VomicMHPlus : HttpSource(), ConfigurableSource {
+class VomicMHPlus : NanoSource(), ConfigurableSource {
     override val id: Long = PluginMetaData.ID
     override val name: String = PluginMetaData.APP_NAME
     override val baseUrl: String = PluginMetaData.BASE_URL
@@ -55,71 +42,44 @@ class VomicMHPlus : HttpSource(), ConfigurableSource {
     override val supportsLatest: Boolean = PluginMetaData.SUPPORT_LATEST
 
     private val preferences: SharedPreferences = getPreferences()
-    private val httpCache: CacheControl = CacheControl.Builder().maxStale(10, TimeUnit.SECONDS).build()
+    private val httpCache = allowStale(10)
 
-    override val client: OkHttpClient = buildClient()
-    private val tokenProvider = TokenProvider(preferences, client)
-    private val filters = VomicFilters(client)
+    private val tokenProvider by lazy { TokenProvider(preferences, client) }
 
-    private fun buildClient(): OkHttpClient =
-        network.client.newBuilder()
-            .callTimeout(30, TimeUnit.SECONDS)
-            .cookieJar(CookieJar.NO_COOKIES)
-            .addInterceptor(AuthorizationInterceptor(preferences))
-            .addInterceptor(HeadersInterceptor())
-            .addInterceptor(CacheInterceptor())
-            .addInterceptor(TextInterceptor())
-            .build()
-
-    private fun latestUpdatesParse(response: Response): MangasPage {
-        val result = parseResult<LatestResult>(response)
-        check(result.isNotEmpty()) { "沒有找到相關漫畫" }
-        val option = preferences.ccOption
-        return MangasPage(result.map { it.toSManga(option) }, result.hasNextLatestResult())
+    override fun filters(): FilterList {
+        val themes = filterData(GET(ApiRepo.THEME_URL), parse = ::parseThemes)
+        return vomicFilters(themes)
     }
 
-    private fun latestUpdatesRequest(page: Int): Request =
-        GET(ApiRepo.latestUpdateUrl(page))
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = this
+        .cookieJar(CookieJar.NO_COOKIES)
+        .addInterceptor(AuthorizationInterceptor(preferences))
+        .addInterceptor(HeadersInterceptor())
+        .addInterceptor(CacheInterceptor())
+        .addInterceptor(TextInterceptor())
 
-    override suspend fun getLatestUpdates(page: Int): MangasPage = coroutineScope {
-        if (page == 1) launch { filters.resetThemeFilter() }
-        client.newCall(latestUpdatesRequest(page)).awaitSuccess().use { latestUpdatesParse(it) }
-    }
+    private suspend fun books(url: String, limit: Int = ApiRepo.LIST_LIMIT): MangasPage =
+        execute(GET(url)) { parseResult<List<ComicSummary>>(it).toMangasPage(preferences.ccOption, limit) }
 
-    private fun mangaDetailsRequest(manga: SManga): Request =
-        GET(ApiRepo.comicDetailUrl(manga.toId()), cache = httpCache)
+    override suspend fun latest(page: Int): MangasPage = books(ApiRepo.latestUpdateUrl(page))
 
-    override suspend fun getMangaUpdate(
-        manga: SManga,
-        chapters: List<SChapter>,
-        fetchDetails: Boolean,
-        fetchChapters: Boolean,
-    ): SMangaUpdate {
-        if (!fetchDetails && !fetchChapters) return SMangaUpdate(manga, chapters)
-        return client.newCall(mangaDetailsRequest(manga)).awaitSuccess().use { response ->
-            val result = parseResult<ComicDetailResult>(response)
-            val option = preferences.ccOption
-            val details = if (fetchDetails) result.toSManga(option).apply { url = manga.url } else manga
-            val updatedChapters = if (fetchChapters) {
-                result.toSChapterList(option).also { check(it.isNotEmpty()) { "沒有找到章節" } }
-            } else {
-                chapters
-            }
-            SMangaUpdate(details, updatedChapters)
-        }
-    }
+    private suspend fun comicInfo(manga: SManga): ComicDetailResult =
+        shared(GET(ApiRepo.comicDetailUrl(manga.toId()), cache = httpCache)) { parseResult<ComicDetailResult>(it) }
 
-    private fun pageListRequest(chapter: SChapter): Request =
-        GET(ApiRepo.contentUrl(chapter.toId()))
+    override suspend fun details(manga: SManga): SManga =
+        comicInfo(manga).toSManga(preferences.ccOption).apply { url = manga.url }
 
-    private suspend fun pageListParse(response: Response): List<Page> {
-        val content = parseResult<ContentResult>(response)
+    override suspend fun chapters(manga: SManga): List<SChapter> =
+        comicInfo(manga).toSChapterList(preferences.ccOption).also { check(it.isNotEmpty()) { "沒有找到章節" } }
+
+    override suspend fun pages(chapter: SChapter): List<Page> {
+        val content = execute(GET(ApiRepo.contentUrl(chapter.toId()))) { parseResult<ContentResult>(it) }
         val pages = content.toPageList(preferences.resolution)
         if (!preferences.showChapterComment) return pages
 
         val request = GET(ApiRepo.chapterCommentUrl(content.carId.toString(), content.id.toString()))
         return try {
-            val comments = client.newCall(request).awaitSuccess().use { parseResult<ChapterCommentResult>(it) }
+            val comments = execute(request) { parseResult<ChapterCommentResult>(it) }
             pages + comments.toPage(pages.size)
         } catch (e: CancellationException) {
             throw e
@@ -129,50 +89,18 @@ class VomicMHPlus : HttpSource(), ConfigurableSource {
         }
     }
 
-    override suspend fun getPageList(chapter: SChapter): List<Page> =
-        client.newCall(pageListRequest(chapter)).awaitSuccess().use { pageListParse(it) }
+    override suspend fun popular(page: Int): MangasPage = books(ApiRepo.popularMangaUrl(page))
 
-    private fun popularMangaRequest(page: Int): Request =
-        GET(ApiRepo.popularMangaUrl(page))
-
-    private fun popularMangaParse(response: Response): MangasPage {
-        val result = parseResult<PopularResult>(response)
-        check(result.isNotEmpty()) { "沒有找到相關漫畫" }
-        val option = preferences.ccOption
-        return MangasPage(result.map { it.toSManga(option) }, result.hasNextPopularResult())
-    }
-
-    override suspend fun getPopularManga(page: Int): MangasPage = coroutineScope {
-        if (page == 1) launch { filters.resetThemeFilter() }
-        client.newCall(popularMangaRequest(page)).awaitSuccess().use { popularMangaParse(it) }
-    }
-
-    private fun searchMangaParse(response: Response): MangasPage {
-        val url = response.request.url
-        val option = preferences.ccOption
-        if (ApiRepo.isRank(url)) {
-            val result = parseResult<RanksResult>(response)
-            check(result.isNotEmpty()) { "沒有找到相關漫畫" }
-            return MangasPage(result.map { it.toSManga(option) }, result.hasNextRankResult())
+    override suspend fun search(page: Int, query: String, filters: FilterList): MangasPage {
+        if (query.isNotBlank()) {
+            val keyword = Translate.fixQueryToSimplified(query)
+            return books(ApiRepo.searchComicUrl(keyword, page), ApiRepo.SEARCH_LIMIT)
         }
-
-        val result = parseResult<ComicsListResult>(response)
-        check(result.isNotEmpty()) { "沒有找到相關漫畫" }
-        val hasNext = if (url.queryParameter("keyword") != null) {
-            result.hasNextSearchResult()
-        } else {
-            result.hasNextComicList()
-        }
-        return MangasPage(result.map { it.toSManga(option) }, hasNext)
-    }
-
-    private fun searchMangaRequest(page: Int, query: String, filters: FilterList): Request {
-        if (query.isNotBlank()) return GET(ApiRepo.searchComicUrl(Translate.fixQueryToSimplified(query), page))
 
         val rank = filters.firstInstance<RankFilter>().value
-        if (rank != "-1") return GET(ApiRepo.ranksUrl(rank, page))
+        if (rank != "-1") return books(ApiRepo.ranksUrl(rank, page), ApiRepo.RANK_LIMIT)
 
-        return GET(
+        return books(
             ApiRepo.comicsListUrl(
                 catId = filters.firstInstanceOrNull<ThemeFilter>()?.value ?: "0",
                 sort = filters.firstInstance<SortFilter>().value,
@@ -183,16 +111,13 @@ class VomicMHPlus : HttpSource(), ConfigurableSource {
         )
     }
 
-    override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage =
-        client.newCall(searchMangaRequest(page, query, filters.ifEmpty { getFilterList() })).awaitSuccess().use {
-            searchMangaParse(it)
-        }
+    override fun accepts(url: HttpUrl): Boolean = ApiRepo.accepts(url)
+
+    override fun mangaPath(url: HttpUrl): String? = ApiRepo.mangaPath(url.encodedPath)
 
     override fun getMangaUrl(manga: SManga): String = ApiRepo.website(manga.url)
 
     override fun getChapterUrl(chapter: SChapter): String = ApiRepo.website(chapter.url)
-
-    override fun getFilterList(): FilterList = filters.getFilterList()
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {
         initPreferences(screen.context, tokenProvider).forEach(screen::addPreference)

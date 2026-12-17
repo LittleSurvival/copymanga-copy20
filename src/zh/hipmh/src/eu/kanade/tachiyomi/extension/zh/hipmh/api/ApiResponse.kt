@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.extension.zh.hipmh.api
 
-import keiyoushi.utils.parseAs
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import nanosource.utils.parseAs
 import okhttp3.Response
 import java.io.IOException
 

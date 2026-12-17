@@ -1,5 +1,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-
+        <activity
+            android:name="nanosource.source.UrlActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <meta-data android:name="nanosource.mangaPath" android:value="/comic/[1-9][0-9]*/?" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="manwari.cc" />
+                <data android:host="manwaan.cc" />
+                <data android:host="manwaye.cc" />
+                <data android:host="manware.cc" />
+                <data android:host="manwaqi.cc" />
+                <data android:host="manwana.cc" />
+                <data android:pathPrefix="/comic/" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

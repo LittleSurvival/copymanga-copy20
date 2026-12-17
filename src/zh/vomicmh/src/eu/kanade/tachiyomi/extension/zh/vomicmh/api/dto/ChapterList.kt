@@ -4,9 +4,9 @@ import eu.kanade.tachiyomi.extension.zh.vomicmh.CCOption
 import eu.kanade.tachiyomi.extension.zh.vomicmh.api.ApiRepo
 import eu.kanade.tachiyomi.extension.zh.vomicmh.language.Translate
 import eu.kanade.tachiyomi.source.model.SChapter
-import keiyoushi.utils.tryParse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import nanosource.utils.tryParse
 import java.text.SimpleDateFormat
 
 @Serializable

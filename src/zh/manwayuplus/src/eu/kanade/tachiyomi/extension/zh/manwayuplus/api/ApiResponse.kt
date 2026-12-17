@@ -1,7 +1,7 @@
 package eu.kanade.tachiyomi.extension.zh.manwayuplus.api
 
-import keiyoushi.utils.parseAs
 import kotlinx.serialization.Serializable
+import nanosource.utils.parseAs
 import okhttp3.Response
 
 @Serializable

@@ -2,12 +2,14 @@ package eu.kanade.tachiyomi.extension.zh.copymanga.api
 
 import android.content.SharedPreferences
 import eu.kanade.tachiyomi.extension.zh.copymanga.ApiDomainOption
+import eu.kanade.tachiyomi.extension.zh.copymanga.WebViewDomainOption
 import eu.kanade.tachiyomi.extension.zh.copymanga.apiDomain
 import eu.kanade.tachiyomi.extension.zh.copymanga.getHttpApiDomain
 import eu.kanade.tachiyomi.extension.zh.copymanga.getHttpChapterCommentApiDomain
 import eu.kanade.tachiyomi.extension.zh.copymanga.getHttpWebViewDomain
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class ApiRepo(private val preferences: SharedPreferences) {
     private val apiUrl: String get() = preferences.getHttpApiDomain() + API_PATH
@@ -15,6 +17,16 @@ class ApiRepo(private val preferences: SharedPreferences) {
     // Both path forms exist in libraries saved by previous versions.
     fun url2comicPath(comicUrl: String): String =
         comicUrl.substringAfter("/comic/").substringAfter("/comic2/")
+
+    fun accepts(url: HttpUrl): Boolean {
+        // WebView and API mirrors are independent. Only the work slug goes to the selected API.
+        val mirror = WebViewDomainOption.values().any { it != WebViewDomainOption.CUSTOM && it.entryKey == url.host }
+        if (mirror) return url.port == HttpUrl.defaultPort(url.scheme)
+        val site = preferences.getHttpWebViewDomain().toHttpUrlOrNull() ?: return false
+        return url.scheme == site.scheme && url.host == site.host && url.port == site.port
+    }
+
+    fun mangaPath(path: String): String? = comicLink.matchEntire(path)?.groupValues?.get(1)?.let(::comicPath)
 
     fun commentUrl2comicId(commentUrl: String): String = commentUrl.substringAfter("comicId=")
 
@@ -26,7 +38,7 @@ class ApiRepo(private val preferences: SharedPreferences) {
 
     fun loginURL(domain: String): String = "https://$domain$API_PATH/login"
 
-    fun tagList(): String = "$apiUrl/theme/comic/count?limit=100"
+    fun tagList(): HttpUrl? = "$apiUrl/theme/comic/count?limit=100".toHttpUrlOrNull()
 
     fun newestPageUrl(page: Int): String = "$apiUrl$NEWEST?${pagination(page)}"
 
@@ -95,14 +107,15 @@ class ApiRepo(private val preferences: SharedPreferences) {
         private const val API_PATH = "/api/v3"
         private const val PAGE_SIZE = 21
         const val CHAPTER_LIMIT = 100
-        const val NEWEST = "/update/newest"
-        const val COMICS = "/comics"
-        const val SEARCH = "/search/comic"
-        const val RANKS = "/ranks"
+        private const val NEWEST = "/update/newest"
+        private const val COMICS = "/comics"
+        private const val SEARCH = "/search/comic"
+        private const val RANKS = "/ranks"
         const val COLLECTION = "/member/collect/comics"
         const val CONFIG = "/system/config/2020/1"
         const val USER_AGENTS = "https://keiyoushi.github.io/user-agents/user-agents.json"
 
+        private val comicLink = Regex("/comic2?/([A-Za-z0-9_-]+)/?")
         private val imageResolution = Regex("\\d+(?=x\\.(?:jpg|webp)$)")
 
         fun comicPath(pathWord: String): String = "/comic/$pathWord"

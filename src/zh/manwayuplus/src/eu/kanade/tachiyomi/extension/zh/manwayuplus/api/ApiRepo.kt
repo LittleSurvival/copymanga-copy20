@@ -52,11 +52,15 @@ object ApiRepo {
         .build()
         .toString()
 
-    fun isSearch(url: HttpUrl): Boolean = url.encodedPath == "/$SEARCH_PATH"
-
     fun website(baseUrl: String, path: String): String = "$baseUrl$path"
 
     fun comicPath(id: Int): String = "/comic/$id"
+
+    fun mangaPath(url: HttpUrl): String? {
+        val path = url.encodedPath.removeSuffix("/")
+        val id = path.substringAfterLast('/').toIntOrNull() ?: return null
+        return comicPath(id).takeIf { id > 0 && it == path }
+    }
 
     fun chapterPath(comicId: Int, id: Int): String = "${comicPath(comicId)}/$id"
 

@@ -1,15 +1,10 @@
 package eu.kanade.tachiyomi.extension.zh.copymanga
 
-import eu.kanade.tachiyomi.extension.zh.copymanga.api.ApiRepo
 import eu.kanade.tachiyomi.extension.zh.copymanga.api.dto.ThemeResult
 import eu.kanade.tachiyomi.extension.zh.copymanga.api.parseResult
-import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import okhttp3.OkHttpClient
-import java.io.IOException
-import java.util.concurrent.atomic.AtomicBoolean
+import okhttp3.Response
 import java.util.regex.PatternSyntaxException
 
 internal data class Tag(val name: String, val pathWord: String)
@@ -122,7 +117,7 @@ internal class ThemeFilter(private val options: List<Tag>) : Filter.Select<Strin
 
 internal class RefreshThemeInfo : Filter.Select<String>(
     name = "題材",
-    values = arrayOf("請先載入熱門或最新，再重置篩選以顯示題材"),
+    values = arrayOf("題材尚未載入，請稍後重置篩選"),
 )
 
 internal class FreeTypeFilter : Filter.Select<String>(
@@ -139,54 +134,27 @@ internal class MigrateFilter : Filter.Select<String>(
     val enabled: Boolean get() = state == 1
 }
 
-internal class CopyFilters(
-    private val client: OkHttpClient,
-    private val api: ApiRepo,
-) {
-    private val loading = AtomicBoolean()
+internal fun copyFilters(themes: List<Tag>?): FilterList = FilterList(
+    Filter.Header("\"本插件唯一更新地址為Github(made by thenano)\""),
+    Filter.Separator(),
+    TypeFilter(),
+    Filter.Separator(),
+    RankFilter(),
+    AudienceFilter(),
+    Filter.Separator(),
+    Filter.Header("搜索文本，查看排行榜時無效"),
+    SortFilter(),
+    RegionFilter(),
+    if (themes.isNullOrEmpty()) RefreshThemeInfo() else ThemeFilter(themes),
+    FreeTypeFilter(),
+    Filter.Separator(),
+    Filter.Header("使用時其他篩選均無效"),
+    MigrateFilter(),
+)
 
-    private data class CachedThemes(val url: String, val options: List<Tag>)
-
-    @Volatile
-    private var themes: CachedThemes? = null
-
-    fun getFilterList(): FilterList {
-        val options = themes?.takeIf { it.url == api.tagList() }?.options.orEmpty()
-        val theme = if (options.isEmpty()) RefreshThemeInfo() else ThemeFilter(options)
-        return FilterList(
-            Filter.Header("\"本插件唯一更新地址為Github(made by thenano)\""),
-            Filter.Separator(),
-            TypeFilter(),
-            Filter.Separator(),
-            RankFilter(),
-            AudienceFilter(),
-            Filter.Separator(),
-            Filter.Header("搜索文本，查看排行榜時無效"),
-            SortFilter(),
-            RegionFilter(),
-            theme,
-            FreeTypeFilter(),
-            Filter.Separator(),
-            Filter.Header("使用時其他篩選均無效"),
-            MigrateFilter(),
-        )
-    }
-
-    suspend fun resetThemeFilter() {
-        val url = api.tagList()
-        if (url == themes?.url || !loading.compareAndSet(false, true)) return
-        try {
-            val response = client.newCall(GET(url)).awaitSuccess()
-            val tags = response.use { parseResult<ThemeResult>(it) }.themeList
-            if (tags.isEmpty()) return
-
-            val total = tags.sumOf { it.count }
-            val options = tags.map { Tag("${it.name} (${it.count})", it.pathWord) }
-            themes = CachedThemes(url, listOf(Tag("全部 ($total)", "")) + options)
-        } catch (_: IOException) {
-            // Theme metadata is optional. The next catalogue load will retry.
-        } finally {
-            loading.set(false)
-        }
-    }
+internal fun parseThemes(response: Response): List<Tag>? {
+    val tags = parseResult<ThemeResult>(response).themeList
+    if (tags.isEmpty()) return null
+    val total = tags.sumOf { it.count }
+    return listOf(Tag("全部 ($total)", "")) + tags.map { Tag("${it.name} (${it.count})", it.pathWord) }
 }

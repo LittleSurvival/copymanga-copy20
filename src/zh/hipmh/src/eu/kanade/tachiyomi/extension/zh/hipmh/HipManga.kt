@@ -10,144 +10,103 @@ import eu.kanade.tachiyomi.extension.zh.hipmh.api.parseResult
 import eu.kanade.tachiyomi.extension.zh.hipmh.interceptor.HttpErrorInterceptor
 import eu.kanade.tachiyomi.extension.zh.hipmh.language.translate
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
-import eu.kanade.tachiyomi.source.model.SMangaUpdate
-import eu.kanade.tachiyomi.source.online.HttpSource
-import keiyoushi.utils.firstInstanceOrNull
-import keiyoushi.utils.getPreferences
+import nanosource.NanoSource
+import nanosource.utils.firstInstanceOrNull
+import nanosource.utils.getPreferences
 import okhttp3.Headers
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
-class HipManga : HttpSource(), ConfigurableSource {
+class HipManga : NanoSource(), ConfigurableSource {
     override val id: Long = PluginMetaData.ID
     override val name: String = PluginMetaData.NAME
     override val lang: String = PluginMetaData.LANG
     override val baseUrl: String = PluginMetaData.BASE_URL
-    override val supportsLatest: Boolean = true
 
     private val preferences = getPreferences()
-    override val client: OkHttpClient = network.client.newBuilder()
-        .callTimeout(30, TimeUnit.SECONDS)
+
+    override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder = this
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .addInterceptor(HttpErrorInterceptor())
-        .build()
 
-    override fun headersBuilder(): Headers.Builder = super.headersBuilder()
+    override fun Headers.Builder.configureHeaders(): Headers.Builder = this
         .set("User-Agent", PluginMetaData.USER_AGENT)
         .set("Referer", "$baseUrl/")
 
-    private fun popularMangaRequest(page: Int): Request = GET(ApiRepo.popular(page), headers)
+    override suspend fun popular(page: Int): MangasPage =
+        localize(HtmlParser.listing(getHtml(ApiRepo.popular(page))))
 
-    private fun popularMangaParse(response: Response): MangasPage = localize(HtmlParser.listing(response.asJsoup()))
+    // The catalogue includes all updates. The homepage carousel only contains ten entries.
+    override suspend fun latest(page: Int): MangasPage = catalogue(ApiRepo.latest(page))
 
-    override suspend fun getPopularManga(page: Int): MangasPage =
-        client.newCall(popularMangaRequest(page)).awaitSuccess().use { popularMangaParse(it) }
+    private suspend fun catalogue(url: String): MangasPage =
+        execute(get(url)) { localize(it.parseResult<CataloguePage>().toMangasPage()) }
 
-    // Omitting category/genre/status returns the site's full updated catalogue.
-    // The homepage carousel is a separate, cached ten-item selection.
-    private fun latestUpdatesRequest(page: Int): Request = GET(ApiRepo.latest(page), headers)
+    override fun filters(): FilterList = hipFilters()
 
-    private fun latestUpdatesParse(response: Response): MangasPage =
-        localize(response.parseResult<CataloguePage>().toMangasPage())
-
-    override suspend fun getLatestUpdates(page: Int): MangasPage =
-        client.newCall(latestUpdatesRequest(page)).awaitSuccess().use { latestUpdatesParse(it) }
-
-    override fun getFilterList(): FilterList = hipFilters()
-
-    override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage {
-        val sort = filters.firstInstanceOrNull<SortFilter>()?.value ?: SortFilter.sortOptions.first()
-        val direct = query.trim().toHttpUrlOrNull()?.takeIf { it.host == ApiRepo.siteHost }
-        if (direct != null) {
-            val path = direct.encodedPath.removePrefix("/zh")
-            if (path.startsWith("/works/")) {
-                val manga = HtmlParser.details(document(ApiRepo.website(path))).apply { url = path }
-                return localize(MangasPage(listOf(manga), false))
-            }
-            require(isBrowsePath(path)) { "不支援的嬉皮漫畫網址" }
-            val directSort = direct.queryParameter("sort")?.takeIf { it in SortFilter.sortOptions }
-            return browse(path, page, directSort ?: sort)
+    override suspend fun search(page: Int, query: String, filters: FilterList): MangasPage {
+        if (query.isNotBlank()) {
+            return execute(get(ApiRepo.search(query, page))) { localize(it.parseResult<SearchPage>().toMangasPage()) }
         }
-        return if (query.isNotBlank()) {
-            client.newCall(searchMangaRequest(page, query)).awaitSuccess().use { searchMangaParse(it) }
-        } else {
-            browse(filters.firstInstanceOrNull<BrowseFilter>()?.path ?: ApiRepo.POPULAR, page, sort)
-        }
+
+        val path = filters.firstInstanceOrNull<BrowseFilter>()?.path ?: ApiRepo.POPULAR
+        return browse(path, page, filters.sortOrder())
     }
 
-    private fun searchMangaRequest(page: Int, query: String): Request = GET(ApiRepo.search(query, page), headers)
+    override fun mangaPath(url: HttpUrl): String? = ApiRepo.mangaPath(url)
 
-    private fun searchMangaParse(response: Response): MangasPage =
-        localize(response.parseResult<SearchPage>().toMangasPage())
+    override suspend fun mangasByUrl(url: HttpUrl, page: Int, filters: FilterList): MangasPage {
+        val path = ApiRepo.sitePath(url)
+        if (isBrowsePath(path)) {
+            val sort = url.queryParameter("sort")?.takeIf { it in SortFilter.sortOptions }
+            return browse(path, page, sort ?: filters.sortOrder())
+        }
+        require(mangaPath(url) != null) { "不支援的嬉皮漫畫網址" }
+        return super.mangasByUrl(url, page, filters)
+    }
+
+    private fun FilterList.sortOrder(): String = firstInstanceOrNull<SortFilter>()?.value ?: SortFilter.sortOptions.first()
 
     private suspend fun browse(path: String, page: Int, sort: String): MangasPage {
         val recent = path == ApiRepo.RECENT
-        val document = document(ApiRepo.website(if (recent) "/" else path, page))
+        val document = getHtml(ApiRepo.website(if (recent) "/" else path, page))
         if (path == ApiRepo.RANDOM) {
             val index = Random.nextInt(HtmlParser.randomCount(document)) + 1
-            val manga = HtmlParser.randomDetails(document(ApiRepo.random(index)))
+            val manga = HtmlParser.randomDetails(getHtml(ApiRepo.random(index)))
             return localize(MangasPage(listOf(manga), false))
         }
         val params = HtmlParser.catalogueFilters(document)
-        if (params != null) {
-            val request = GET(ApiRepo.catalogue(params, sort, page), headers)
-            val result = client.newCall(request).awaitSuccess().use { it.parseResult<CataloguePage>() }
-            return localize(result.toMangasPage())
-        }
+        if (params != null) return catalogue(ApiRepo.catalogue(params, sort, page))
         return localize(HtmlParser.listing(document, recent = recent, home = path == "/"))
     }
 
-    override suspend fun getMangaUpdate(
-        manga: SManga,
-        chapters: List<SChapter>,
-        fetchDetails: Boolean,
-        fetchChapters: Boolean,
-    ): SMangaUpdate {
-        if (!fetchDetails && !fetchChapters) return SMangaUpdate(manga, chapters)
-        val document = document(ApiRepo.website(manga.url))
-        val details = if (fetchDetails) {
-            localize(HtmlParser.details(document)).apply { url = manga.url }
-        } else {
-            manga
-        }
-        return SMangaUpdate(details, if (fetchChapters) fetchChapters(document) else chapters)
-    }
+    override suspend fun details(manga: SManga): SManga =
+        localize(HtmlParser.details(sharedHtml(getMangaUrl(manga)))).apply { url = manga.url }
 
-    private suspend fun fetchChapters(document: Document): List<SChapter> {
-        val mid = HtmlParser.mangaId(document)
+    override suspend fun chapters(manga: SManga): List<SChapter> {
+        val mid = HtmlParser.mangaId(sharedHtml(getMangaUrl(manga)))
         val variant = preferences.chineseVariant
         return collectChapters { page ->
-            val request = GET(ApiRepo.chapters(mid, page), headers)
-            client.newCall(request).awaitSuccess().use { it.parseResult<ChapterPage>() }
+            execute(get(ApiRepo.chapters(mid, page))) { it.parseResult<ChapterPage>() }
         }.onEach { it.name = it.name.translate(variant) }
     }
 
-    private fun pageListRequest(chapter: SChapter): Request = GET(ApiRepo.reader(chapter.url), headers)
-
-    private suspend fun pageListParse(response: Response): List<Page> {
-        val readerUrl = response.request.url.toString()
-        val config = HtmlParser.readerConfig(response.asJsoup(), preferences.readingLine)
-        val request = GET(config.apiUrl, headers)
-        val content = client.newCall(request).awaitSuccess().use { it.parseResult<ChapterContent>() }
-        return config.pages(content, readerUrl)
+    override suspend fun pages(chapter: SChapter): List<Page> {
+        val reader = getHtml(getChapterUrl(chapter))
+        val config = HtmlParser.readerConfig(reader, preferences.readingLine)
+        val content = execute(get(config.apiUrl)) { it.parseResult<ChapterContent>() }
+        return config.pages(content, reader.location())
     }
-
-    override suspend fun getPageList(chapter: SChapter): List<Page> =
-        client.newCall(pageListRequest(chapter)).awaitSuccess().use { pageListParse(it) }
 
     override fun imageRequest(page: Page): Request = GET(
         page.imageUrl ?: error("圖片連結遺失，請重新載入章節"),
@@ -159,11 +118,6 @@ class HipManga : HttpSource(), ConfigurableSource {
     override fun getChapterUrl(chapter: SChapter): String = ApiRepo.reader(chapter.url)
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addHipPreferences()
-
-    private suspend fun document(url: String): Document =
-        client.newCall(GET(url, headers)).awaitSuccess().use { it.asJsoup() }
-
-    private fun Response.asJsoup(): Document = Jsoup.parse(body.string(), request.url.toString())
 
     private fun localize(page: MangasPage): MangasPage = MangasPage(page.mangas.map(::localize), page.hasNextPage)
 

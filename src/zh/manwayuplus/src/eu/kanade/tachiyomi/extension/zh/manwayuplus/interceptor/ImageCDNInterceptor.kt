@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.extension.zh.manwayuplus.Preferences.aesKey
 import eu.kanade.tachiyomi.extension.zh.manwayuplus.Preferences.imageHost
 import eu.kanade.tachiyomi.extension.zh.manwayuplus.Preferences.updateAesKey
 import eu.kanade.tachiyomi.extension.zh.manwayuplus.api.ApiRepo
+import nanosource.utils.aesCbcDecrypt
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
 import okhttp3.MediaType
@@ -14,9 +15,6 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import javax.crypto.Cipher
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 class ImageCDNInterceptor(
     private val preferences: SharedPreferences,
@@ -84,13 +82,10 @@ class ImageCDNInterceptor(
     private fun ByteArray.decryptImage(key: String): ByteArray {
         if (size <= IV_SIZE) return this
         return try {
-            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                SecretKeySpec(key.encodeToByteArray().copyOf(32), "AES"),
-                IvParameterSpec(copyOfRange(0, IV_SIZE)),
+            copyOfRange(IV_SIZE, size).aesCbcDecrypt(
+                key = key.encodeToByteArray().copyOf(32),
+                iv = copyOfRange(0, IV_SIZE),
             )
-            cipher.doFinal(copyOfRange(IV_SIZE, size))
         } catch (_: Exception) {
             this
         }
