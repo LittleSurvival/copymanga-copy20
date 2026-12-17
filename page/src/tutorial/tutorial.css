@@ -1,0 +1,226 @@
+/* Keep the index within reach while a reader works through a longer chapter. */
+#contribute { padding-block: 56px 85px; }
+.dev { display: grid; grid-template-columns: clamp(238px, 25%, 278px) minmax(0, 1fr); }
+.chapters { border-right: 1px solid var(--line); }
+.chapter-picker { display: none; }
+.chapter-list {
+    position: sticky;
+    top: var(--header);
+    max-height: calc(100dvh - var(--header));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 22px 16px;
+}
+.chapter-list > div, .chapter-list a {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 16px;
+    font-weight: 600;
+    font-size: 15px;
+    border-radius: 12px;
+    color: var(--body);
+}
+.chapter-list > div { margin-bottom: 8px; color: var(--text); }
+.chapter-list span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chapter-list a[aria-current] { color: var(--accent); background: var(--tonal); }
+.chapter-list [aria-current] span { color: inherit; }
+.lesson { padding: 26px clamp(28px, 4vw, 52px) 44px; min-width: 0; overflow-wrap: anywhere; animation: enter .42s var(--ease); }
+.chapter-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 8px;
+}
+.lesson h3 { font-size: clamp(24px, 2.3vw, 30px); outline: none; }
+.lesson h4 {
+    color: var(--text);
+    font-size: 1.2em;
+    margin: 2em 0 .65em;
+    padding-top: 1.5em;
+    border-top: 1px solid var(--line);
+    line-height: 1.55;
+}
+.lesson strong { color: var(--text); }
+.lesson .lead { font-size: 1.08em; margin-top: 12px; }
+.lesson :is(p, dd, .checkpoint) a { text-decoration: underline; text-underline-offset: 4px; }
+.lesson :is(p, li, dd, .checkpoint) code {
+    color: var(--accent);
+    padding: .1em .28em;
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    border-radius: 4px;
+}
+.roles { display: grid; grid-template-columns: minmax(135px, 25%) 1fr; margin-block: 18px; }
+.roles :is(dt, dd) { margin: 0; padding: 12px 0; line-height: 1.8; border-bottom: 1px solid var(--line); }
+.roles dt { font-weight: 650; padding-right: 16px; }
+.roles dd { color: var(--body); }
+.roles :is(dt, dd):last-of-type { border-bottom: none; }
+.checkpoint {
+    margin-top: 28px;
+    border-radius: 16px;
+    padding: 20px 24px;
+    color: var(--body);
+    background: color-mix(in srgb, var(--soft) 70%, var(--surface));
+    line-height: 1.85;
+}
+.checkpoint strong { display: block; margin-bottom: 5px; color: var(--accent); }
+.chapter-links { display: flex; gap: 12px; margin-top: 36px; }
+.chapter-links a {
+    background: var(--raised);
+    border-radius: 15px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 600;
+    max-width: 50%;
+}
+.chapter-links a:has(svg:last-child) { margin-left: auto; text-align: right; }
+.chapter-links small { display: block; font-weight: 400; color: var(--body); }
+
+/* The displayed and copied example always use the same raw text. */
+.commands { margin-block: 18px; }
+.commands > div {
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 2px 5px 2px 16px;
+    border-bottom: 1px solid var(--line);
+}
+.commands > div > span { flex: 1; padding-right: 5px; }
+.commands .expand {
+    color: var(--accent);
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: var(--soft);
+    white-space: nowrap;
+}
+.commands svg { width: 18px; height: 18px; }
+.commands button[aria-pressed="true"] { color: var(--accent); background: var(--tonal); }
+.commands .copied { left: auto; right: 0; translate: 0; }
+.commands pre {
+    padding: 16px 18px;
+    max-height: min(64dvh, 35rem);
+    overflow: auto;
+    font-size: 15px;
+    tab-size: 4;
+    scrollbar-width: thin;
+    scrollbar-color: var(--outline) transparent;
+}
+.commands code { display: block; font-family: "Cascadia Mono", Consolas, "Microsoft JhengHei", monospace; }
+.commands .wrapped, .commands .prose { white-space: pre-wrap; }
+.commands .prose { font-family: inherit; }
+.prose code { font-family: inherit; font-size: 1em; line-height: 1.85; }
+.hljs-keyword, .hljs-selector-tag, .hljs-name { color: #d7b6ff; }
+.hljs-string, .hljs-regexp { color: #9be1c3; }
+.hljs-number, .hljs-literal, .hljs-variable { color: #ffbc98; }
+.hljs-attr, .hljs-meta, .hljs-built_in, .hljs-title { color: var(--accent); }
+.hljs-comment { color: var(--muted); }
+[data-theme="light"] :is(.hljs-keyword, .hljs-selector-tag, .hljs-name) { color: #7434ae; }
+[data-theme="light"] :is(.hljs-string, .hljs-regexp) { color: #146246; }
+[data-theme="light"] :is(.hljs-number, .hljs-literal, .hljs-variable) { color: #943c1d; }
+
+.answer { margin-block: 22px; padding: 0 18px; border: 1px solid var(--outline); border-radius: 16px; }
+.answer summary { cursor: pointer; font-weight: 600; color: var(--accent); padding-block: 13px; }
+.answer[open] summary { border-bottom: 1px solid var(--line); }
+.guide-links, .prompt-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.guide-links a, .prompt-tabs button {
+    color: var(--body);
+    padding: 7px 14px;
+    font-weight: 600;
+    border-radius: 20px;
+    border: 1px solid var(--outline);
+    font-size: 14px;
+}
+.prompt-tabs { margin-block: 20px; }
+.prompt-tabs [aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+
+/* Local simulation of the HTML example's catalogue. */
+.lab { border: 1px solid var(--outline); border-radius: 16px; padding: 18px 22px 8px; }
+.lab-inputs { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+.lab-inputs label { color: var(--muted); font-weight: 600; font-size: 14px; min-width: 0; }
+.lab-inputs :is(input, select) {
+    font-size: 16px;
+    color: var(--text);
+    margin-top: 5px;
+    padding-inline: 10px;
+    border: 1px solid var(--outline);
+    border-radius: 10px;
+    appearance: auto;
+}
+.lab-inputs :is(input, select):focus, .chapter-picker:focus-within { outline: 2px solid var(--accent); }
+.lab [aria-live] > code { display: block; color: var(--accent); margin-block: 18px 12px; }
+.lab-book, .lab-pager { display: flex; align-items: center; gap: 8px; }
+.lab-book { border-block-start: 1px solid var(--line); justify-content: space-between; padding-block: 10px; }
+.lab-pager { border-top: 1px solid var(--line); padding-top: 6px; }
+.lab-book code, .lab-pager code { color: var(--muted); font-size: 13px; }
+.lab-pager code { margin-right: auto; }
+@media (hover: hover) {
+    .chapter-list a:hover, .guide-links a:hover, .prompt-tabs button[aria-pressed="false"]:hover { background: var(--raised); color: var(--accent); }
+    .commands .expand:hover, .chapter-links a:hover { background: var(--tonal); }
+}
+
+@media (max-width: 970px) {
+    .dev { grid-template-columns: 208px minmax(0, 1fr); }
+    .chapter-list { padding: 16px 10px; }
+    .chapter-list a { gap: 9px; padding: 10px; font-size: 14px; }
+    .lesson { padding: 20px 26px 32px; }
+    .lab-inputs { grid-template-columns: 1fr 1fr; }
+    .lab-inputs label:first-child { grid-column: span 2; }
+}
+@media (max-width: 790px) {
+    #contribute { padding-block: 36px 50px; }
+    .dev { display: block; }
+    .chapter-list { display: none; }
+    .chapters {
+        position: sticky;
+        top: var(--header);
+        background: var(--surface);
+        z-index: 2;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 10px 16px;
+    }
+    .chapter-picker { position: relative; display: flex; align-items: center; background: var(--tonal); color: var(--accent); border-radius: 12px; }
+    .chapter-picker select { padding-inline: 44px 36px; font-weight: 650; }
+    .chapter-picker svg { position: absolute; left: 14px; width: 18px; pointer-events: none; }
+    .chapter-picker svg:last-child { left: auto; right: 14px; }
+    .lesson :is(a, button, input, select, pre, summary) { scroll-margin-top: 70px; }
+}
+@media (max-width: 680px) {
+    .lesson { padding: 12px 18px 24px; font-size: 15px; }
+    .chapter-meta { margin-bottom: 2px; font-size: 13px; }
+    .roles { display: block; }
+    .roles dt { padding: 10px 0 0; border-bottom: 0; }
+    .roles dd { padding: 3px 0 10px; }
+    .checkpoint { padding: 15px 17px; }
+    .chapter-links { gap: 8px; margin-top: 24px; }
+    .chapter-links a { padding: 10px; font-size: 13px; gap: 6px; }
+    .chapter-links svg { width: 16px; }
+    .commands pre { font-size: 14px; padding: 12px; }
+    .commands > div { padding-inline: 10px 2px; font-size: 12px; }
+    .commands > div:has(.expand) { flex-wrap: wrap; padding: 6px 4px 4px 10px; }
+    .commands > div:has(.expand) > span { flex: 0 0 100%; }
+    .commands .expand { margin-right: auto; }
+    .commands .circle { width: 36px; }
+    .commands .expand { padding-inline: 7px; font-size: 12px; }
+    .answer { padding-inline: 12px; }
+    .lab { padding: 14px 12px 6px; }
+    .lab-pager { gap: 2px; }
+    .prompt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .prompt-tabs button { padding: 9px 0; font-size: 13px; }
+}
+@media (max-width: 380px) {
+    .lesson { padding-inline: 12px; }
+    .chapters { padding-inline: 12px; }
+    .chapter-picker select { font-size: 15px; }
+    .lab-pager code { font-size: 11px; }
+    .chapter-links a { padding-inline: 7px; }
+    .chapter-links svg { display: none; }
+}

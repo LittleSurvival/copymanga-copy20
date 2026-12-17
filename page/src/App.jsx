@@ -88,7 +88,7 @@ function Start() {
                     <p>將 TheNano 加入 Mihon，<span>從「探索」安裝喜歡的書源。</span></p>
                     <div className="actions">
                         <CopyButton className="button primary" label="複製書庫網址" value={subscription}>複製書庫網址</CopyButton>
-                        <a className="button secondary" href="#guide" aria-haspopup="dialog"><BookOpen />安裝圖解</a>
+                        <a className="button secondary" href="#guide" aria-haspopup="dialog"><BookOpen />點我看說明書</a>
                     </div>
                 </div>
                 <div className="preview" aria-hidden="true">

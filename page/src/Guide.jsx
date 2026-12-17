@@ -12,7 +12,7 @@ const chapters = [
             ['1.1', '切換到上方的「擴充套件」。'],
             ['2', '點「擴充套件儲存庫」。已有其他儲存庫時，請從右上角 ⋮ 開啟。'],
         ],
-        tip: '已有 TheNano 的讀者可跳到第 3 步，無須重新訂閱。',
+        tip: '已有 TheNano 的讀者可點上方的 3，直接檢查語言設定。',
     },
     {
         title: '新增 TheNano 書庫',
@@ -26,7 +26,7 @@ const chapters = [
     {
         title: '顯示中文書源',
         steps: [
-            ['6.1', '在「擴充套件」下拉重新整理。若已看到中文書源，可直接到下一步。'],
+            ['6.1', '在「擴充套件」下拉重新整理。若已看到中文書源，可點上方的 4。'],
             ['6.2', '若看不到中文，點右上角 ⋮。'],
             ['6.3', '選「篩選」。'],
             ['6.4', '開啟「中文」後返回清單。'],
@@ -64,35 +64,37 @@ const chapters = [
     },
 ]
 
-export default function Guide({ onClose }) {
-    const [chapter, setChapter] = useState(0)
-    const [step, setStep] = useState(0)
-    const [zoom, setZoom] = useState(false)
-    const { title, steps, tip } = chapters[chapter]
-    const [image, caption] = steps[step]
-    const src = images['../assets/step' + image + '.png']
-    const last = chapter === chapters.length - 1
+const slides = chapters.flatMap(({ steps }, chapter) =>
+    steps.map(([image, caption], step) => ({ chapter, step, image, caption })),
+)
 
-    function go(index) {
-        setChapter(index)
-        setStep(0)
-    }
+export default function Guide({ onClose }) {
+    const [position, setPosition] = useState(0)
+    const [zoom, setZoom] = useState(false)
+    const { chapter, step, image, caption } = slides[position]
+    const { title, steps, tip } = chapters[chapter]
+    const src = images['../assets/step' + image + '.png']
+    const last = position === slides.length - 1
 
     return (
-        <Dialog title="安裝圖解" className="guide" onClose={onClose}>
+        <Dialog title="安裝說明書" className="guide" onClose={onClose}>
             <div className="instructions">
                 <div className="step-count">
                     {chapters.map((part, index) =>
-                        <button key={part.title} aria-label={'第 ' + (index + 1) + ' 步 ' + part.title}
-                            aria-current={chapter === index ? 'step' : undefined} onClick={() => go(index)}>
+                        <button key={part.title} aria-label={'第 ' + (index + 1) + ' 章 ' + part.title}
+                            aria-current={chapter === index ? 'step' : undefined}
+                            onClick={() => setPosition(slides.findIndex(slide => slide.chapter === index))}>
                             {index + 1}
                         </button>
                     )}
                 </div>
                 <h2 aria-live="polite">{title}</h2>
+                <p className="compact-caption" aria-live="polite">{caption}</p>
                 <div className="steps" aria-label="點選說明切換截圖">
                     {steps.map(([id, text], index) =>
-                        <button key={id} aria-pressed={step === index} onClick={() => setStep(index)}>{text}</button>
+                        <button key={id} aria-pressed={step === index} onClick={() => setPosition(position - step + index)}>
+                            <span>{text}</span>
+                        </button>
                     )}
                 </div>
                 {chapter === 1 && <CopyField value={subscription} label="複製書庫網址" />}
@@ -100,7 +102,7 @@ export default function Guide({ onClose }) {
             </div>
             <button className="screen" aria-label={'放大截圖 · ' + caption} onClick={() => setZoom(true)}>
                 <img key={image} src={src} alt={caption} />
-                <span><ZoomIn />點選說明切換截圖 · {step + 1} / {steps.length}</span>
+                <span><ZoomIn />點圖放大 · 本章 {step + 1} / {steps.length}</span>
             </button>
             {zoom &&
                 <Dialog className="zoom" title="放大截圖" onClose={() => setZoom(false)}>
@@ -108,10 +110,11 @@ export default function Guide({ onClose }) {
                     <p>{caption}</p>
                 </Dialog>}
             <div className="pager">
-                <button className="button secondary" disabled={chapter === 0} onClick={() => go(chapter - 1)}>
+                <button className="button secondary" disabled={position === 0} onClick={() => setPosition(position - 1)}>
                     <ArrowLeft />上一步
                 </button>
-                <button className="button primary" onClick={() => last ? onClose() : go(chapter + 1)}>
+                <span aria-live="polite">{position + 1} / {slides.length}</span>
+                <button className="button primary" onClick={() => last ? onClose() : setPosition(position + 1)}>
                     {last ? <>完成 <Check /></> : <>下一步 <ArrowRight /></>}
                 </button>
             </div>

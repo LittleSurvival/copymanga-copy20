@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - page/**
+      - example/zh/htmlexample/**
+      - example/zh/restexample/**
       - .github/scripts/website_catalog.py
       - .github/workflows/pages.yml
 
@@ -29,6 +31,8 @@ jobs:
           sparse-checkout: |
             .github/scripts
             page
+            example/zh/htmlexample
+            example/zh/restexample
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -47,7 +47,7 @@ export function CopyButton({ value, label, className = 'circle', children }) {
 
     return (
         <>
-            <button className={className} aria-label={label} title={value} onClick={copy}>
+            <button className={className} aria-label={label} title={value.includes('\n') ? label : value} onClick={copy}>
                 {status === 'copied' ? <Check /> : <Copy />}
                 {children}
                 {status === 'copied' && <span className="copied" role="status">已複製</span>}

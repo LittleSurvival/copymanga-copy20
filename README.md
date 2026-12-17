@@ -3,11 +3,11 @@
 > [!IMPORTANT]
 > ## [📚 開啟 TheNano 書源網站 ↗](https://littlesurvival.github.io/copymanga-copy20/)
 >
-> 第一次使用？跟著 [安裝圖解](https://littlesurvival.github.io/copymanga-copy20/#guide) 把書庫加進 Mihon，開啟中文篩選並安裝書源。
+> 第一次使用？[點我看說明書](https://littlesurvival.github.io/copymanga-copy20/#guide)，逐步把書庫加進 Mihon，開啟中文篩選並安裝書源。
 >
 > **更新紀錄已移至 [書源一覽](https://littlesurvival.github.io/copymanga-copy20/#sources)。** 每次正式發布後，網站會自動更新版本、發布日期、APK 的 SHA-256 和下載連結。點「查看紀錄」可讀取該版更新內容與使用說明。
 >
-> 想一起開發？從 [參與貢獻](https://littlesurvival.github.io/copymanga-copy20/#contribute) 的離線範例開始，認識 NanoSource 架構與 PR 流程。
+> 想一起開發？跟著 [書源開發教程](https://littlesurvival.github.io/copymanga-copy20/#contribute) 寫 HTML 與 REST 書源，學習 [用 Skill 和 AI 協作](https://littlesurvival.github.io/copymanga-copy20/#contribute/ai) 和 [提交 PR](https://littlesurvival.github.io/copymanga-copy20/#contribute/pr)。
 
 喜歡這個書庫的話，拜託打顆星星吧 ⭐
 

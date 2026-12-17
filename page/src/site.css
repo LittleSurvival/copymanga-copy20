@@ -288,30 +288,13 @@ td { height: 76px; font-size: 15px; color: var(--body); white-space: nowrap; }
 .download svg { width: 17px; height: 17px; stroke-width: 2.1; }
 .notice { padding: 60px 0; text-align: center; color: var(--body); }
 .more { margin: 16px 4px 0; color: var(--muted); font-size: 14px; }
-.section-head > a, .more a, .lesson > a, .release a { font-weight: 600; }
-.section-head > a, .lesson > a, .release a { font-size: 15px; }
+.section-head > a, .more a, .release a { font-weight: 600; }
+.section-head > a, .release a { font-size: 15px; }
 
-/* Contribution workshop */
-#contribute { padding-block: 70px 85px; }
-.dev { display: grid; grid-template-columns: minmax(250px, 27%) 1fr; }
-.chapters { padding: 24px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
-.chapters button {
-    padding: 14px 20px;
-    color: var(--body);
-    text-align: left;
-    justify-content: flex-start;
-    gap: 14px;
-    font-size: 15px;
-    font-weight: 600;
-    border-radius: 14px;
-}
-.chapters span, .step-count { font-size: 14px; font-weight: 600; color: var(--muted); }
-.chapters [aria-pressed="true"], .steps [aria-pressed="true"] { color: var(--accent); background: var(--tonal); }
-.chapters [aria-pressed="true"] span { color: var(--accent); }
-.lesson { min-width: 0; padding: 36px 42px; animation: enter .48s var(--ease); }
+.step-count { font-size: 14px; font-weight: 600; color: var(--muted); }
+.steps [aria-pressed="true"] { color: var(--accent); background: var(--tonal); }
 h3 { font-size: 22px; line-height: 1.4; }
 .lesson p, ol, ul { color: var(--body); line-height: 1.85; margin-block: 15px; overflow-wrap: anywhere; }
-.lesson p a { text-decoration: underline; text-underline-offset: 4px; }
 ol, ul { padding-left: 23px; }
 li + li { margin-top: 6px; }
 li::marker { color: var(--accent); }
@@ -323,16 +306,6 @@ li::marker { color: var(--accent); }
     background: var(--inset);
     border: 1px solid var(--line);
 }
-.commands > div {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--muted);
-    font-size: 13px;
-    padding-inline: 16px 5px;
-    border-bottom: 1px solid var(--line);
-}
-pre { padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .address button { position: absolute; right: 6px; top: 6px; color: var(--accent); }
 footer { border-top: 1px solid var(--line); padding-block: 30px; color: var(--muted); font-size: 14px; }
 footer a { color: var(--body); }
@@ -376,6 +349,7 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
 .step-count { margin-bottom: 20px; }
 .step-count button { width: 32px; height: 32px; border-radius: 50%; background: var(--raised); }
 .step-count [aria-current] { color: var(--on-accent); background: var(--accent); }
+.compact-caption { display: none; }
 .steps { display: grid; gap: 4px; margin: 16px 0; }
 .steps button {
     color: var(--body);
@@ -412,7 +386,8 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
 .zoom button:not(.close) { display: block; width: 100%; cursor: zoom-out; }
 .zoom img { display: block; width: 100%; max-height: 78dvh; object-fit: contain; }
 .zoom p { padding: 10px 48px 4px 8px; min-height: 44px; font-size: 14px; }
-.pager { justify-content: space-between; }
+.pager { justify-content: space-between; align-items: center; gap: 4px; }
+.pager span { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .pager .button { min-height: 44px; font-size: 15px; padding: 0 17px; gap: 6px; }
 .manual textarea { width: 100%; border-radius: 10px; border-color: var(--outline); padding: 10px; margin-top: 16px; }
 .copied {
@@ -448,7 +423,7 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @media (hover: hover) {
     .button:hover { transform: translateY(-2px); }
-    .circle:hover, .star:hover, .chapters [aria-pressed="false"]:hover, .steps [aria-pressed="false"]:hover {
+    .circle:hover, .star:hover, .steps [aria-pressed="false"]:hover {
         background: var(--line);
         color: var(--text);
     }
@@ -477,9 +452,6 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
     th, td { padding-inline: 8px; }
     th:first-child, td:first-child { padding-left: 20px; }
     th:last-child, td:last-child { padding-right: 20px; width: 140px; }
-    .chapters { padding: 18px; }
-    .chapters button { padding-inline: 14px; }
-    .lesson { padding: 28px; }
 }
 
 @media (max-width: 930px) {
@@ -530,10 +502,6 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
     .hero { min-height: 300px; }
     .phone.front { top: 17%; width: 47%; }
     .phone.back { top: 28%; width: 43%; }
-    .dev { grid-template-columns: 1fr; }
-    .chapters { display: grid; grid-template-columns: 1fr 1fr; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
-    .chapters button { padding: 10px; gap: 8px; border-radius: 10px; }
-    #contribute { padding-block: 50px; }
     #sources .section-head { display: grid; grid-template-columns: 1fr auto; gap: 14px 10px; }
     .filters { display: contents; }
     .search { width: 100%; min-width: 0; }
@@ -608,13 +576,7 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
     tbody tr { padding: 15px 16px 6px; }
     .identity { gap: 9px; }
     .more { flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 12px; }
-    #contribute { padding-block: 38px; }
-    .chapters { padding: 9px; gap: 2px; }
-    .chapters button { font-size: 14px; gap: 6px; }
-    .chapters span { font-size: 12px; }
-    .lesson { padding: 20px; font-size: 15px; }
     h3 { font-size: 19px; }
-    pre { padding: 13px; font-size: 14px; white-space: pre; overflow-x: auto; }
     .close { right: 6px; top: 8px; }
     dialog { border-radius: 20px; }
     .dialog-body { padding: 22px; }
@@ -631,6 +593,7 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
     .screen { grid-area: auto; padding: 10px; gap: 6px; grid-template-rows: minmax(0, 1fr) auto; }
     .screen img { height: 100%; }
     .address code { font-size: 12px; line-height: 1.4; word-break: break-all; }
+    .guide .address { line-height: 1.4; padding-block: 8px; }
     .tip { font-size: 13px; margin-top: 8px; }
     .pager { background: var(--surface); }
     footer .wrap > div { gap: 14px; justify-content: center; }
@@ -645,15 +608,16 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
     .intro { padding-top: 28px; }
     .actions .button { padding-inline: 14px; font-size: 14px; }
     .download { padding-inline: 12px; }
-    .chapters button { padding-inline: 6px; font-size: 13px; }
     .identity strong { font-size: 15px; }
     .checksum::after { content: "SHA"; }
     .step-count { gap: 5px; }
 }
 
 @media (max-width: 365px) {
+    .pager .button { padding-inline: 12px; }
+    .actions .button { padding-inline: 11px; gap: 6px; }
     .wrap { width: calc(100% - 24px); }
-    .star svg:first-child, .choice:not(.compact-sort) svg:first-child, .chapters span { display: none; }
+    .star svg:first-child, .choice:not(.compact-sort) svg:first-child { display: none; }
     .choice:not(.compact-sort) select { padding-left: 10px; }
     #sources h2 { gap: 5px; font-size: 20px; }
     .compact-sort select { padding-left: 8px; }
@@ -667,5 +631,16 @@ dialog::backdrop { background: #080c17aa; backdrop-filter: blur(8px); animation:
     .download, .history { padding-inline: 7px; font-size: 13px; }
     .guide .dialog-body { padding: 12px; }
     .step-count button { width: 30px; height: 30px; }
-    .lesson { padding: 15px; }
+}
+
+@media (max-width: 680px) and (max-height: 760px) {
+    .guide .dialog-body { gap: 6px; }
+    .compact-caption { display: block; color: var(--accent); font-size: 15px; margin-top: 8px; }
+    .guide .steps { display: flex; gap: 6px; margin: 0; }
+    .guide .steps button { flex: 1; min-height: 30px; padding: 0; background: transparent; }
+    .steps button span { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); }
+    .steps button::before { width: 100%; height: 5px; border-radius: 4px; background: var(--outline); }
+    .steps [aria-pressed="true"]::before { background: var(--accent); }
+    .screen { padding: 5px; }
+    .tip { margin-top: 2px; }
 }
