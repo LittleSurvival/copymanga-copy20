@@ -58,9 +58,9 @@ data class CollectComic(
     val cover: String,
     val status: Int? = null,
     val popular: Int,
-    @SerialName("datetime_updated") val datetimeUpdated: String,
-    @SerialName("last_chapter_id") val lastChapterId: String,
-    @SerialName("last_chapter_name") val lastChapterName: String,
+    @SerialName("datetime_updated") val datetimeUpdated: String? = null,
+    @SerialName("last_chapter_id") val lastChapterId: String? = null,
+    @SerialName("last_chapter_name") val lastChapterName: String? = null,
     val browse: Browse? = null,
 ) {
     fun toSManga(language: CCOption): SManga = SManga.create().apply {
