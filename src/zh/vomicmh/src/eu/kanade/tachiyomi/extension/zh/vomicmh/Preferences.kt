@@ -10,13 +10,6 @@ import eu.kanade.tachiyomi.extension.zh.vomicmh.special.TokenProvider
 
 fun initPreferences(context: Context, tokenProvider: TokenProvider): Array<Preference> = arrayOf(
     EditTextPreference(context).apply {
-        key = PreferencesKeys.ONLY_UPDATE_LINK
-        title = "本插件資訊"
-        summary = PluginCommunityInfo.SUMMARY
-        setDefaultValue(PluginCommunityInfo.SUMMARY)
-        setOnPreferenceChangeListener { _, _ -> false }
-    },
-    EditTextPreference(context).apply {
         key = PreferencesKeys.USER_EMAIL
         title = "郵箱或者手機號"
         summary = ""

@@ -86,13 +86,6 @@ fun initPreferences(
         fixInvalidValue(PlatFormOption.KEY, PlatFormOption.ENTRY_KEYS, PlatFormOption.DEFAULT)
     }
     return arrayOf(
-        EditTextPreference(context).apply {
-            key = PreferencesKeys.ONLY_UPDATE_LINK
-            title = "本插件資訊"
-            summary = PluginCommunityInfo.SUMMARY
-            setDefaultValue(PluginCommunityInfo.SUMMARY)
-            setOnPreferenceChangeListener { _, _ -> false }
-        },
         ListPreference(context).apply {
             key = ApiDomainOption.KEY
             title = "API 域名"

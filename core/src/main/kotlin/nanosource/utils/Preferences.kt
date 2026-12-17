@@ -2,6 +2,8 @@ package nanosource.utils
 
 import android.app.Application
 import android.content.SharedPreferences
+import androidx.preference.EditTextPreference
+import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.source.online.HttpSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -23,3 +25,32 @@ inline fun HttpSource.getPreferencesLazy(
 @Suppress("NOTHING_TO_INLINE")
 inline fun getPreferences(sourceId: Long): SharedPreferences =
     Injekt.get<Application>().getSharedPreferences("source_$sourceId", 0x0000)
+
+private const val EXTENSION_INFO_KEY = "nanosource.extension_info"
+
+private val EXTENSION_INFO = """
+    https://github.com/LittleSurvival/copymanga-copy20
+    支持我 : https://afdian.com/a/littlesurvival0001
+    qq : 516631221
+    tg : https://t.me/+ZOWwLAnYYvhlYzA9
+    discord : https://discord.gg/kE2VAZk2pd
+""".trimIndent()
+
+/** Shows the current project links in a selectable, read-only dialog. */
+internal fun PreferenceScreen.addExtensionInfo() {
+    addPreference(
+        EditTextPreference(context).apply {
+            key = EXTENSION_INFO_KEY
+            title = "本插件資訊"
+            summary = EXTENSION_INFO
+            setDefaultValue(EXTENSION_INFO)
+            setOnBindEditTextListener { field ->
+                // AndroidX can restore an older default from the source's preferences.
+                field.setText(EXTENSION_INFO)
+                field.keyListener = null
+                field.setTextIsSelectable(true)
+            }
+            setOnPreferenceChangeListener { _, _ -> false }
+        },
+    )
+}

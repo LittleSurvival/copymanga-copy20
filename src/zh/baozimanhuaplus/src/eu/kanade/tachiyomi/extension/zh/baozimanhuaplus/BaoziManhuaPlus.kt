@@ -13,7 +13,6 @@ import eu.kanade.tachiyomi.extension.zh.baozimanhuaplus.interceptor.AppBypassInt
 import eu.kanade.tachiyomi.extension.zh.baozimanhuaplus.interceptor.ExceptionInterceptor
 import eu.kanade.tachiyomi.extension.zh.baozimanhuaplus.interceptor.ImageCDNInterceptor
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -30,7 +29,7 @@ import okhttp3.Request
 import okhttp3.Response
 import java.util.concurrent.TimeUnit
 
-class BaoziManhuaPlus : NanoSource(), ConfigurableSource {
+class BaoziManhuaPlus : NanoSource() {
     override val id: Long = PluginMetaData.ID
     override val name: String = PluginMetaData.NAME
     override val lang: String = PluginMetaData.LANG
@@ -127,7 +126,7 @@ class BaoziManhuaPlus : NanoSource(), ConfigurableSource {
 
     override fun filters(): FilterList = baoziFilters()
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) {
-        Preferences.initPreferences(screen.context).forEach(screen::addPreference)
+    override fun PreferenceScreen.sourcePreferences() {
+        Preferences.initPreferences(context).forEach { addPreference(it) }
     }
 }

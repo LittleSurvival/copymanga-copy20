@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.extension.all.htmlexample
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.extension.all.htmlexample.api.ApiRepo
 import eu.kanade.tachiyomi.extension.all.htmlexample.interceptor.DemoInterceptor
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -19,7 +18,7 @@ class HtmlExample(
     override val lang: String,
     override val name: String,
     override val id: Long,
-) : NanoSource(), ConfigurableSource {
+) : NanoSource() {
     private val preferences = getPreferences()
     private val api = ApiRepo(lang)
     override val baseUrl: String = api.baseUrl
@@ -28,7 +27,7 @@ class HtmlExample(
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder =
         addInterceptor(DemoInterceptor())
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addReaderSettings(lang)
+    override fun PreferenceScreen.sourcePreferences() = addReaderSettings(lang)
 
     override suspend fun popular(page: Int): MangasPage = loadBooks(api.books(page, sort = "views"))
 

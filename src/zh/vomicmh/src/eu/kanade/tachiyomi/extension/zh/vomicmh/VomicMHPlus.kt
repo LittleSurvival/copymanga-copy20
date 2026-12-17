@@ -18,7 +18,6 @@ import eu.kanade.tachiyomi.extension.zh.vomicmh.language.Translate
 import eu.kanade.tachiyomi.extension.zh.vomicmh.special.TokenProvider
 import eu.kanade.tachiyomi.lib.textinterceptor.TextInterceptor
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -34,7 +33,7 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 
-class VomicMHPlus : NanoSource(), ConfigurableSource {
+class VomicMHPlus : NanoSource() {
     override val id: Long = PluginMetaData.ID
     override val name: String = PluginMetaData.APP_NAME
     override val baseUrl: String = PluginMetaData.BASE_URL
@@ -119,7 +118,7 @@ class VomicMHPlus : NanoSource(), ConfigurableSource {
 
     override fun getChapterUrl(chapter: SChapter): String = ApiRepo.website(chapter.url)
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) {
-        initPreferences(screen.context, tokenProvider).forEach(screen::addPreference)
+    override fun PreferenceScreen.sourcePreferences() {
+        initPreferences(context, tokenProvider).forEach { addPreference(it) }
     }
 }

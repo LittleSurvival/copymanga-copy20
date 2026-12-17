@@ -7,13 +7,6 @@ internal object PluginMetaData {
     const val BASE_URL = "https://manwari.cc"
 
     const val DEFAULT_AES_KEY = "0B6666A0-BB59-1381-B746-a0E4C9AC"
-    val EXTENSION_INFO = """
-        https://github.com/LittleSurvival/copymanga-copy20
-        支持我 : https://afdian.com/a/littlesurvival0001
-        qq : 516631221
-        tg : https://t.me/+ZOWwLAnYYvhlYzA9
-        discord : https://discord.gg/kE2VAZk2pd
-    """.trimIndent()
 }
 
 internal object PreferenceKeys {
@@ -21,7 +14,6 @@ internal object PreferenceKeys {
     const val IMAGE_HOST = "v1.key.image_host"
     const val CC_OPTION = "v1.key.cc_option"
     const val AES_KEY = "v1.key.aes_key"
-    const val EXTENSION_INFO = "v1.key.extension_info"
 }
 
 enum class ApiHostOption(

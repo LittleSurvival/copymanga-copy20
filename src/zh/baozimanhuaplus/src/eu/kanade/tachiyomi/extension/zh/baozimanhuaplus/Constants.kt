@@ -11,18 +11,9 @@ internal object PluginMetaData {
         "appgb1-vdkr.baozimh.com",
         "appgb2-vdkr.baozimh.com",
     )
-
-    val EXTENSION_INFO = """
-        https://github.com/LittleSurvival/copymanga-copy20
-        支持我 : https://afdian.com/a/littlesurvival0001
-        qq : 516631221
-        tg : https://t.me/+ZOWwLAnYYvhlYzA9
-        discord : https://discord.gg/kE2VAZk2pd
-    """.trimIndent()
 }
 
 internal object PreferenceKeys {
-    const val PLUGIN_INFO = "v1.key.plguin_info"
     const val API_OPTION = "v1.key.api_option"
     const val IMAGE_CDN = "v1.key.image_cdn_option"
     const val CHAPTER_QUALITY = "v1.key.chapter_quality"

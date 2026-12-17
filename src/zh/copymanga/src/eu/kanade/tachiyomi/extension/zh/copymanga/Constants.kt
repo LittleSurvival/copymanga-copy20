@@ -11,23 +11,10 @@ object PluginMetaData {
     const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/114.0"
 }
 
-object PluginCommunityInfo {
-    val SUMMARY = """
-        https://github.com/LittleSurvival/copymanga-copy20
-        支持我 : https://afdian.com/a/littlesurvival0001
-        qq : 516631221
-        tg : https://t.me/+ZOWwLAnYYvhlYzA9
-        discord : https://discord.gg/kE2VAZk2pd
-    """.trimIndent()
-}
-
 /**
  * i18n format keys for future i18n multi language support? idk
  */
 object PreferencesKeys {
-    /** 唯一更新地址 */
-    const val ONLY_UPDATE_LINK = "v2.key.extension_update_link"
-
     /** 漫畫總吐槽頁 */
     const val SHOW_MANGA_COMMENTS = "v2.key.show_manga_comments"
 

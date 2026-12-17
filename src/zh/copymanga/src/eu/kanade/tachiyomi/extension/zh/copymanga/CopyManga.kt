@@ -28,7 +28,6 @@ import eu.kanade.tachiyomi.extension.zh.copymanga.special.TokenProvider
 import eu.kanade.tachiyomi.lib.textinterceptor.TextInterceptor
 import eu.kanade.tachiyomi.lib.textinterceptor.TextInterceptorHelper
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -46,7 +45,7 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-class CopyManga : NanoSource(), ConfigurableSource {
+class CopyManga : NanoSource() {
     override val id: Long = PluginMetaData.ID
     override val lang: String = PluginMetaData.LANG
     override val baseUrl: String
@@ -235,7 +234,7 @@ class CopyManga : NanoSource(), ConfigurableSource {
 
     override fun getChapterUrl(chapter: SChapter): String = api.toChapterUrl(api.url2comicPath(chapter.url))
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) {
-        initPreferences(screen.context, preferences, tokenProvider).forEach(screen::addPreference)
+    override fun PreferenceScreen.sourcePreferences() {
+        initPreferences(context, preferences, tokenProvider).forEach { addPreference(it) }
     }
 }

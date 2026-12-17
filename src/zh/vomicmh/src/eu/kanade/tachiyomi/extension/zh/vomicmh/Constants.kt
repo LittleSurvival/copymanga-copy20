@@ -10,18 +10,7 @@ object PluginMetaData {
     const val SUPPORT_LATEST = true
 }
 
-object PluginCommunityInfo {
-    val SUMMARY = """
-        https://github.com/LittleSurvival/copymanga-copy20
-        支持我 : https://afdian.com/a/littlesurvival0001
-        qq : 516631221
-        tg : https://t.me/+ZOWwLAnYYvhlYzA9
-        discord : https://discord.gg/kE2VAZk2pd
-    """.trimIndent()
-}
-
 object PreferencesKeys {
-    const val ONLY_UPDATE_LINK = "key.extension_update_link"
     const val USER_EMAIL = "key.user_email"
     const val USER_PASSWORD = "key.user_password"
     const val TOKEN = "key.token"

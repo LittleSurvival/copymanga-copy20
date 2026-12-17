@@ -1,6 +1,8 @@
 package nanosource
 
+import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.network.awaitSuccess
+import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -16,6 +18,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
 import nanosource.network.Fetch
 import nanosource.network.fromPage
+import nanosource.utils.addExtensionInfo
 import nanosource.utils.asJsoup
 import nanosource.utils.graphQLBody
 import nanosource.utils.jsonInstance
@@ -38,7 +41,7 @@ import kotlin.reflect.typeOf
  * Base class for HTTP sources using Mihon API 1.6.
  * Implement [popular], [latest], [search], [details], [chapters] and [pages] for your site.
  */
-abstract class NanoSource : HttpSource() {
+abstract class NanoSource : HttpSource(), ConfigurableSource {
 
     /**
      * Loads the site's popularity ranking for [getPopularManga].
@@ -96,6 +99,9 @@ abstract class NanoSource : HttpSource() {
     /** Builds a fresh search menu. Use [filterData] for remote options without blocking the UI. */
     protected open fun filters(): FilterList = FilterList()
 
+    /** Adds site-specific settings below the shared extension info. Optional. */
+    protected open fun PreferenceScreen.sourcePreferences() = Unit
+
     /**
      * Maps a pasted or deep-linked [url] to the stable [SManga.url] used in listings.
      * Return null for paths that do not identify a manga.
@@ -118,6 +124,12 @@ abstract class NanoSource : HttpSource() {
     final override suspend fun getLatestUpdates(page: Int): MangasPage {
         if (page == 1) filters()
         return latest(page)
+    }
+
+    /** Shows the extension info first, then the settings from [sourcePreferences]. */
+    final override fun setupPreferenceScreen(screen: PreferenceScreen) {
+        screen.addExtensionInfo()
+        screen.sourcePreferences()
     }
 
     /** Returns a new set of search filters from [filters]. */

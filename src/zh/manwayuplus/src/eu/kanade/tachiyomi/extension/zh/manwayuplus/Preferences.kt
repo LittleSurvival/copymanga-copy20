@@ -34,13 +34,6 @@ object Preferences {
     }
 
     fun initPreferences(context: Context): Array<Preference> = arrayOf(
-        EditTextPreference(context).apply {
-            key = PreferenceKeys.EXTENSION_INFO
-            title = "本插件資訊"
-            summary = PluginMetaData.EXTENSION_INFO
-            setDefaultValue(PluginMetaData.EXTENSION_INFO)
-            setOnPreferenceChangeListener { _, _ -> false }
-        },
         siteMirrors.preference(context, PreferenceKeys.API_HOST, "網站線路", ApiHostOption.ENTRIES),
         ListPreference(context).apply {
             key = PreferenceKeys.IMAGE_HOST

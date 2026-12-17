@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.extension.zh.baozimanhuaplus
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
@@ -37,13 +36,6 @@ object Preferences {
         get() = getBoolean(PreferenceKeys.ANTI_WATERMARK, true)
 
     fun initPreferences(context: Context): Array<Preference> = arrayOf(
-        EditTextPreference(context).apply {
-            key = PreferenceKeys.PLUGIN_INFO
-            title = "本插件資訊"
-            summary = PluginMetaData.EXTENSION_INFO
-            setDefaultValue(PluginMetaData.EXTENSION_INFO)
-            setOnPreferenceChangeListener { _, _ -> false }
-        },
         siteMirrors.preference(context, PreferenceKeys.API_OPTION, "API 域名", ApiDomainOption.ENTRY),
         ListPreference(context).apply {
             key = PreferenceKeys.IMAGE_CDN

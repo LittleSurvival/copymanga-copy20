@@ -10,7 +10,6 @@ import eu.kanade.tachiyomi.extension.zh.hipmh.api.parseResult
 import eu.kanade.tachiyomi.extension.zh.hipmh.interceptor.HttpErrorInterceptor
 import eu.kanade.tachiyomi.extension.zh.hipmh.language.translate
 import eu.kanade.tachiyomi.network.GET
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -26,7 +25,7 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
-class HipManga : NanoSource(), ConfigurableSource {
+class HipManga : NanoSource() {
     override val id: Long = PluginMetaData.ID
     override val name: String = PluginMetaData.NAME
     override val lang: String = PluginMetaData.LANG
@@ -117,7 +116,7 @@ class HipManga : NanoSource(), ConfigurableSource {
 
     override fun getChapterUrl(chapter: SChapter): String = ApiRepo.reader(chapter.url)
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addHipPreferences()
+    override fun PreferenceScreen.sourcePreferences() = addHipPreferences()
 
     private fun localize(page: MangasPage): MangasPage = MangasPage(page.mangas.map(::localize), page.hasNextPage)
 

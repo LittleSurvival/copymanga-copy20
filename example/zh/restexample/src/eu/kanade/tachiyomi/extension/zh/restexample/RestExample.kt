@@ -7,7 +7,6 @@ import eu.kanade.tachiyomi.extension.zh.restexample.api.dto.Catalogue
 import eu.kanade.tachiyomi.extension.zh.restexample.api.dto.ChapterContent
 import eu.kanade.tachiyomi.extension.zh.restexample.api.dto.ComicDetail
 import eu.kanade.tachiyomi.extension.zh.restexample.interceptor.DemoInterceptor
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -19,7 +18,7 @@ import nanosource.utils.getPreferences
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 
-class RestExample : NanoSource(), ConfigurableSource {
+class RestExample : NanoSource() {
     override val lang: String = "zh"
     override val name: String = "REST Demo"
     override val id: Long = 2701297617106775339L
@@ -32,7 +31,7 @@ class RestExample : NanoSource(), ConfigurableSource {
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder =
         addInterceptor(DemoInterceptor())
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addReaderSettings(lang)
+    override fun PreferenceScreen.sourcePreferences() = addReaderSettings(lang)
 
     override suspend fun popular(page: Int): MangasPage = loadBooks(api.books(page, sort = "views"))
 

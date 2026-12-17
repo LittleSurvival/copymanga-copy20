@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.extension.zh.htmlexample
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.extension.zh.htmlexample.api.ApiRepo
 import eu.kanade.tachiyomi.extension.zh.htmlexample.interceptor.DemoInterceptor
-import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -15,7 +14,7 @@ import nanosource.utils.getPreferences
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 
-class HtmlExample : NanoSource(), ConfigurableSource {
+class HtmlExample : NanoSource() {
     override val lang: String = "zh"
     override val name: String = "HTML Demo"
     override val id: Long = 4835590953904973601L
@@ -28,7 +27,7 @@ class HtmlExample : NanoSource(), ConfigurableSource {
     override fun OkHttpClient.Builder.configureClient(): OkHttpClient.Builder =
         addInterceptor(DemoInterceptor())
 
-    override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.addReaderSettings(lang)
+    override fun PreferenceScreen.sourcePreferences() = addReaderSettings(lang)
 
     override suspend fun popular(page: Int): MangasPage = loadBooks(api.books(page, sort = "views"))
 
