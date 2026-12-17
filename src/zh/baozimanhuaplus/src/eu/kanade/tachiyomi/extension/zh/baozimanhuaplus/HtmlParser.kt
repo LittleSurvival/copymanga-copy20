@@ -6,15 +6,18 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import nanosource.utils.attrOrNull
+import nanosource.utils.textOrNull
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 internal object HtmlParser {
-    fun latestUpdatesFromElement(element: Element): SManga = SManga.create().apply {
+    fun latestUpdatesFromElement(element: Element, option: CCOption): SManga = SManga.create().apply {
         url = element.attr("href").trim()
         title = element.attr("title").trim()
+        author = element.closest(".comics-card")?.cardAuthor(option)
         thumbnail_url = element.select("> amp-img").attr("src").trim()
     }
 
@@ -24,7 +27,9 @@ internal object HtmlParser {
     fun mangaDetailsParse(document: Document, option: CCOption): SManga = SManga.create().apply {
         title = document.select("h1.comics-detail__title").text().convertCC(option)
         thumbnail_url = document.select("div.pure-g div > amp-img").attr("src").trim()
-        author = document.select("h2.comics-detail__author").text()
+        val authorName = document.selectFirst(".comics-detail__author")?.textOrNull()
+            ?: document.selectFirst("meta[property=og:novel:author]")?.attrOrNull("content")?.trim()
+        author = authorName?.convertCC(option)
         genre = document.select("div.tag-list span.tag").joinToString(", ") { it.text().trim() }
         description = document.select("p.comics-detail__desc").text().convertCC(option)
         status = when (document.selectFirst("div.tag-list > span.tag")?.text()) {
@@ -76,7 +81,7 @@ internal object HtmlParser {
             SManga.create().apply {
                 url = poster.attr("href").trim()
                 title = name.text().trim().convertCC(option)
-                author = info.selectFirst("small.tags")?.text()?.trim()?.convertCC(option)
+                author = info.cardAuthor(option)
                 thumbnail_url = poster.selectFirst("amp-img")?.attr("src")?.trim()
                 status = SManga.UNKNOWN
                 initialized = false
@@ -84,4 +89,7 @@ internal object HtmlParser {
         }
         return MangasPage(mangas, hasNextPage = false)
     }
+
+    private fun Element.cardAuthor(option: CCOption): String? =
+        selectFirst("small.tags")?.textOrNull()?.convertCC(option)
 }

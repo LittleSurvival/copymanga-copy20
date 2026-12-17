@@ -56,8 +56,9 @@ class BaoziManhuaPlus : NanoSource(), ConfigurableSource {
     // The latest page is a single HTML list, while popular and filtered lists are paged JSON.
     override suspend fun latest(page: Int): MangasPage =
         execute(GET(ApiRepo.latestUpdateLink(baseUrl))) { response ->
+            val option = preferences.ccOption
             val mangas = HtmlParser.latestUpdatesSelector(response.asJsoup()).map { element ->
-                HtmlParser.latestUpdatesFromElement(element).apply { setUrlWithoutDomain(url) }
+                HtmlParser.latestUpdatesFromElement(element, option).apply { setUrlWithoutDomain(url) }
             }
             MangasPage(mangas, hasNextPage = false)
         }
