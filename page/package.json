@@ -1,0 +1,20 @@
+{
+  "name": "thenano-pages",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "catalog": "python ../.github/scripts/website_catalog.py",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "1.94.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.4"
+  }
+}

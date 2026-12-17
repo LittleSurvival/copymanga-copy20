@@ -234,3 +234,12 @@ jobs:
             test "$actual" = "sha256:$expected" || { echo "Release digest mismatch for $tag"; exit 1; }
             echo "- $tag • $name • SHA-256 verified" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  website:
+    needs: publish
+    if: needs.publish.result == 'success'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

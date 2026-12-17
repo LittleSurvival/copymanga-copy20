@@ -1,0 +1,73 @@
+name: Build and deploy TheNano Pages
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - page/**
+      - .github/scripts/website_catalog.py
+      - .github/workflows/pages.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: thenano-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'LittleSurvival/copymanga-copy20' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            page
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: repo
+          path: publication
+          persist-credentials: false
+
+      - name: Verify signed APKs and collect their release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          fingerprint=$(jq -er '.meta.signingKeyFingerprint' publication/repo.json)
+          python3 -I .github/scripts/apk_signing.py --verify-index publication --fingerprint "$fingerprint"
+          python3 .github/scripts/website_catalog.py --target-root publication
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Build the static site
+        working-directory: page
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: page/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
