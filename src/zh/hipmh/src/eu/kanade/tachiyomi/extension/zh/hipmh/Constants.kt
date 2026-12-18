@@ -8,7 +8,6 @@ object PluginMetaData {
     const val API_URL = "https://hipapi1.s3file.top"
     const val READER_URL = "https://reader.hipmh.top"
     const val COVER_URL = "https://cover.s3imgs.top"
-    const val USER_AGENT = "Mozilla/5.0"
     val imageHosts = setOf(
         "hip-tx-1.s3imgs.top",
         "hip-cf-1.s3imgs.top",
