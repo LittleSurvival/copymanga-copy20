@@ -4,6 +4,7 @@
 
 - Read [tachiyomi-extension](skills/tachiyomi-extension/SKILL.md) for source work. Follow its [file tree](skills/tachiyomi-extension/references/file-tree.md) and choose the closest HTML or REST example in [example/](example/).
 - Check the working tree. Preserve unrelated edits, existing function order and the pinned [dependencies](gradle/libs.versions.toml). Use UTF-8, LF and the repository's [.editorconfig](.editorconfig).
+- When working as the repository owner (`LittleSurvival`), commit and push authorized changes directly to `main` without creating a branch or PR. If an owner-authored PR already exists for the task, merge it directly using owner privileges. Keep local verification and explicit release approval in place.
 
 ## Source changes
 
