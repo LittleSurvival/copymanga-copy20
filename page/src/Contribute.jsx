@@ -18,7 +18,7 @@ const chapters = [
     ['/pages', '圖片與畫質設定', '讓每一頁按順序出現', Pages],
     ['/rest', 'REST 與 JSON', '網站回傳 JSON 時怎麼寫？', Rest],
     ['/practice', '實作練習', '修好消失的封面', Practice],
-    ['/ai', 'AI 協作與 Skill', '用 Skill 帶 AI 一起寫書源', Collaboration],
+    ['/ai', 'AI 書源提示詞', '請 AI 幫你新增、修復書源', Collaboration],
     ['/port', '接上真實網站', '從離線範例到正式書源', Port],
     ['/pr', '提交 PR', '送出第一個 Pull Request', PullRequest],
 ].map(([path, name, title, Lesson], i) => ({

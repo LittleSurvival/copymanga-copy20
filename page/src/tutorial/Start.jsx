@@ -5,7 +5,7 @@ export function Setup() {
     return (
         <>
             <p className="lead">這次要讓 Mihon 搜到《星空》，點開第 2 話，讀完三張圖。你會親手寫出決定搜尋結果和閱讀順序的 Kotlin 函式，最後修好一個封面消失的問題。</p>
-            <p>已經會寫書源？可以直接看<a href="#contribute/ai">如何使用 Skill</a>、<a href="#contribute/port">如何接到真站</a>或<a href="#contribute/pr">如何提 PR</a>。</p>
+            <p>想請 AI 幫忙？直接看<a href="#contribute/ai">書源提示詞</a>。已經會寫書源，也可以跳到<a href="#contribute/port">接上真實網站</a>或<a href="#contribute/pr">提交 PR</a>。</p>
 
             <h4>準備一份能放心修改的副本</h4>
             <p>準備 Git、JDK 17、Python 3.11 以上，以及 Android Studio。用 SDK Manager 安裝 Android SDK Platform 34 和 Platform Tools。在 GitHub <a href={repo + '/fork'}>建立 Fork</a>，保留預設倉庫名稱。到你放專案的目錄開啟 PowerShell。</p>

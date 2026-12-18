@@ -138,8 +138,25 @@
     border: 1px solid var(--outline);
     font-size: 14px;
 }
-.prompt-tabs { margin-block: 20px; }
+.prompt-tabs { margin-block: 20px 10px; }
+.prompt-tabs button { min-height: 42px; padding-inline: 12px; }
 .prompt-tabs [aria-pressed="true"] { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.prompts { list-style: none; padding: 0; margin: 0; }
+.prompts li { padding: 14px 0 20px; border-bottom: 1px solid var(--line); }
+.prompts li > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.prompts strong { font-size: 1.08em; }
+.lesson .prompts p { margin: 2px 0 0; user-select: all; }
+.prompt-copy { flex: none; min-height: 42px; padding: 0 10px; border-radius: 12px; color: var(--accent); font-size: 14px; font-weight: 600; }
+.prompt-copy svg { width: 17px; height: 17px; }
+.prompt-copy .copied {
+    inset: 0;
+    translate: none;
+    display: grid;
+    place-items: center;
+    background: var(--tonal);
+    color: var(--accent);
+    border-radius: inherit;
+}
 
 /* Local simulation of the HTML example's catalogue. */
 .lab { border: 1px solid var(--outline); border-radius: 16px; padding: 18px 22px 8px; }
@@ -163,7 +180,7 @@
 .lab-pager code { margin-right: auto; }
 @media (hover: hover) {
     .chapter-list a:hover, .guide-links a:hover, .prompt-tabs button[aria-pressed="false"]:hover { background: var(--raised); color: var(--accent); }
-    .commands .expand:hover, .chapter-links a:hover { background: var(--tonal); }
+    .commands .expand:hover, .chapter-links a:hover, .prompt-copy:hover { background: var(--tonal); }
 }
 
 @media (max-width: 970px) {
@@ -193,6 +210,10 @@
     .chapter-picker svg:last-child { left: auto; right: 14px; }
     .lesson :is(a, button, input, select, pre, summary) { scroll-margin-top: 70px; }
 }
+@media (max-width: 1060px) {
+    .prompt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .prompt-tabs button { padding-inline: 0; }
+}
 @media (max-width: 680px) {
     .lesson { padding: 12px 18px 24px; font-size: 15px; }
     .chapter-meta { margin-bottom: 2px; font-size: 13px; }
@@ -213,8 +234,6 @@
     .answer { padding-inline: 12px; }
     .lab { padding: 14px 12px 6px; }
     .lab-pager { gap: 2px; }
-    .prompt-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .prompt-tabs button { padding: 9px 0; font-size: 13px; }
 }
 @media (max-width: 380px) {
     .lesson { padding-inline: 12px; }

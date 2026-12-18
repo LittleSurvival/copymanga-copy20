@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Checkpoint, Code } from './Code'
-import { repo } from '../ui'
+import { Code } from './Code'
+import { CopyButton, repo } from '../ui'
 
 const skill = repo + '/blob/main/skills/tachiyomi-extension/'
 const guides = [
@@ -9,67 +9,120 @@ const guides = [
     ['testing', '測試與 CI'], ['libraries', '共用庫審查'],
 ]
 
-const prompts = [
+const groups = [
     {
-        name: '找原因',
-        note: '先依上一章只改 book()，讓範例改用 src。把下面這段貼給能讀取專案的 AI，先看它能否指出是哪個欄位、哪個函式出了問題。',
-        text: `我在 practice/html 分支練習，請先讀 AGENTS.md 和 skills/tachiyomi-extension/SKILL.md，按 references/file-tree.md 追查，先不要改檔。
-HTML Demo 的《星空》在熱門和詳情都沒封面，書名和第 2 話三張圖正常。新版書卡為 <img src="/zh/comic/42/0.png">，舊版用 data-src。
-請從 example/zh/htmlexample 的 DemoInterceptor.book 追到 HtmlParser.card，說明每一步的輸入和輸出。如何區分選擇器失效、空字串與圖片快取？給一個能重現的最小測試，標出還沒有證據的推測。`,
-        check: '它應指出列表、詳情共用 card()，閱讀頁另走 pages()。若回答只提到換網域或清快取，請它先說明這兩條路徑的差異。',
+        name: '新增書源',
+        prompts: [
+            ['從零做一個書源', '幫我把【網址】做成 Mihon 的中文書源，支援熱門、最新、搜尋和閱讀。做好後挑一本試讀，再給我能安裝的測試版。'],
+            ['還沒下載專案', `我想在 Mihon 看【網址】的漫畫。請先下載 ${repo} 到我的電腦，再照這個專案的做法幫我新增書源，做好後教我怎麼安裝。`],
+            ['手上只有一部漫畫的連結', '我平常在這裡看漫畫【作品網址】。幫我找到這個網站的首頁，做成能在 Mihon 用的書源。我想搜得到這本書，也能貼這個連結直接打開它。'],
+            ['先做出能看的版本', '幫我把【網址】做成一個簡單的書源。先讓我能搜尋、選章節、看完一話，其他功能之後再加。'],
+            ['先看看網站能做什麼', '我想用 Mihon 看【網址】。幫我逛一下這個站，看看哪些功能能做、哪些要登入才看得到。先跟我說結果，還不用寫程式。'],
+            ['同一個網站有多種語言', '幫我把【網址】的【想看的語言】做成同一個擴充套件。每種語言各有自己的書源，搜尋結果和章節也要分開。'],
+            ['從其他書庫移植', '我想把【原書源連結】移到這個專案。先確認授權允許再幫我移植，保留原作者資訊，讓我原本收藏的漫畫還能接著看。'],
+        ],
     },
     {
-        name: '寫修正',
-        note: '確認問題後再限定可修改的檔案、需要相容的輸入與驗證方式。這份指令只給自己的練習副本使用。',
-        text: `讀取 AGENTS.md、skills/tachiyomi-extension/SKILL.md 及 references/implementation.md、testing.md。先看 git status，保留現有改動。
-這是本機練習。只修改 example/zh/htmlexample 裡的 HtmlParser.kt，讓 card() 優先使用有效的 data-src，再嘗試 src。只接受這本書的 /0.png，保留查詢參數。兩者皆無效就讓封面為 null，保留作品。不要改 DemoInterceptor、閱讀頁、ID 或版號。
-用去識別的本機樣本驗證新舊屬性、空白、外站及無圖。設定 CI=true 後跑這個範例的 lintKotlin 與 assembleDebug。列出 diff、指令、實際結果及未測項目，不提交、不推送、不發布。`,
-        check: '在 diff 裡尋找處理空字串的條件，並確認沒有把其他書的封面當成這本書的圖。若 AI 動了更多檔案，先請它逐一解釋原因。',
+        name: '修復書源',
+        prompts: [
+            ['不知道哪裡壞了', '【書源名稱】突然不能用了。幫我從打開書源一路試到看漫畫，找出卡在哪裡，修好後再走一次給我看。'],
+            ['有錯誤截圖', '我在【書源名稱】點了【按鈕名稱】，就跳出截圖裡的錯誤。幫我找出原因，修好後再試一次剛才的操作。'],
+            ['有人在 GitHub 回報過', '幫我看【Issue 連結】和底下的留言，照大家說的操作試一次。找到原因後直接修，再用同一本漫畫確認有沒有修好。'],
+            ['其他書庫能用', '【書源名稱】在我們這裡不能看，但【另一個書庫名稱】的版本可以。幫我用同一本漫畫比較兩邊的差異，把我們的書源修好。'],
+            ['一直要求驗證', '【書源名稱】一直叫我驗證，打開網頁卻看不到驗證畫面。幫我查是哪一步出錯，修好後試試能不能載入章節和圖片。'],
+            ['搜不到書', '在網站搜「【關鍵字】」找得到【書名】，但用 Mihon 的【書源名稱】搜不到。幫我修好，再試一次完整書名和其中幾個字。'],
+            ['最新列表沒有更新', '【書源名稱】的「最新」一直是那幾本，網站明明已經更新了。幫我修好，順便看看翻到第二頁會不會又出現第一頁的書。'],
+            ['有書名卻沒封面', '【書源名稱】看得到書名，封面卻全是空白。幫我修好，再看看熱門、搜尋結果和作品頁的封面是不是都對得上。'],
+            ['章節不見了', '【作品網址】在網站看得到全部章節，Mihon 卻只列出一部分。幫我把漏掉的章節找回來，確認第一話、最新一話和番外都在。'],
+            ['有封面，點進去卻沒圖', '【作品網址】的封面和章節都正常，點進【第幾話】卻一直轉圈。幫我修到能看到圖片，再換一話試試。'],
+            ['圖片漏頁或順序錯了', '【章節網址】在 Mihon 裡讀起來前後接不上。幫我對照網站，找出漏掉、重複或放錯順序的圖片，修好後從頭翻一次。'],
+            ['網站換網址了', '【書源名稱】搬到【新網址】了。幫我更新書源，讓以前加進書櫃的漫畫不用重新收藏，也能繼續收到新章節。'],
+            ['只有舊收藏打不開', '【書源名稱】裡的【書名】從搜尋點進去能看，從書櫃打開卻報錯。請幫我修好，保留原本的閱讀進度和書籤。'],
+        ],
     },
     {
-        name: '審查差異',
-        note: '把模擬站改回原本的 data-src，保留修正。開一個新對話，讓審查者只根據目前的差異和規格判斷。',
-        text: `請讀 AGENTS.md 和 skills/tachiyomi-extension/SKILL.md，只審查，不改檔。用 git status --short 和 git diff HEAD -- example/zh/htmlexample 檢查本機封面練習。
-請找一個舊格式與新格式各自可能失敗的輸入，檢查詳情與列表是否一致、作品 URL 和章節順序是否被影響、解析器有沒有發請求。每個發現附檔案、行號、最小反例及預期值。
-分開列出已跑的測試與推論，沒有實測的裝置行為請標成未驗證。這個 example 不送社群 PR。`,
-        check: '把反例放回前一章的書卡試一次。如果給不出能重現的例子，就先標為待確認。審查正式書源時，將路徑換成目標模組，並比較最新的 upstream/main。',
+        name: '加入功能',
+        prompts: [
+            ['貼網址就能找書', '幫【書源名稱】加上用網址找書的功能。我想把【作品網址】貼到搜尋框，就能打開和搜書名時相同的那本漫畫。'],
+            ['加分類和排序', '幫【書源名稱】加上網站現有的分類和排序。我想挑題材、只看已完結的漫畫，再按最近更新排列。翻頁時也要保留這些選擇。'],
+            ['切換圖片畫質', '幫我看看【書源名稱】有沒有提供不同畫質。有的話，讓我在設定裡選原圖或省流量，關掉 Mihon 再打開也要記得。'],
+            ['切換閱讀線路', '【書源名稱】的網站可以換線路，幫我在書源設定也加上這個選項。換好後重新開同一話，確認圖片真的從新線路載入。'],
+            ['補齊作品資料', '【書源名稱】的作品頁只看得到書名和封面。幫我把網站上有的作者、簡介、題材和連載狀態也顯示出來。'],
+            ['簡繁切換', '我想在【書源名稱】自己選繁體或簡體。幫我加個設定，讓書名、簡介和章節名稱跟著切換，漫畫圖片保持原樣。'],
+        ],
+    },
+    {
+        name: '實際測試',
+        prompts: [
+            ['做一個能裝的測試版', '幫我把【書源名稱】打包成可以裝在 Android 的測試版。做好後給我 APK 的位置，告訴我怎麼在不影響原本收藏的情況下試用。'],
+            ['測試版裝不上', '安裝【書源名稱】的測試版時，手機顯示「【錯誤訊息】」。幫我查原因，找一個能保留正式版和閱讀紀錄的測試方法。'],
+            ['在 Mihon 裡試讀', '請在模擬器用 Mihon 打開【書源名稱】，挑一本書，從搜尋一路試到連看兩話。告訴我哪一步真的跑過，哪一步還沒辦法確認。'],
+            ['比對網站和書源', '幫我對照【作品網址】和 Mihon 裡的同一本漫畫。看看章節有沒有少，再挑一話比一下第一張、中間和最後一張圖。先把差異告訴我。'],
+            ['檢查升級後的收藏', '幫我在測試機裝舊版【書源名稱】，收藏一本漫畫並讀到一半，再升級到這次的版本。看看能不能接著讀，還有沒有收到章節更新。'],
+        ],
+    },
+    {
+        name: '提交修改',
+        prompts: [
+            ['先看有沒有改壞別的地方', '幫我看這次的修改，特別留意原本的收藏、閱讀進度和設定會不會受影響。發現問題就告訴我怎麼重現，先不要改檔。'],
+            ['準備送出修改', '我想把【書源名稱】的修改交給維護者。幫我跑完專案要求的檢查，確認只包含這次需要的檔案，再幫我寫好 PR 標題和說明，先讓我看。'],
+            ['送出 PR', '把這次修好的【書源名稱】推到我的 Fork，向原專案開一個 PR。寫清楚使用者遇到什麼問題、修了什麼、怎麼測的，完成後給我連結。'],
+            ['GitHub 檢查沒過', '幫我看【PR 連結】裡失敗的檢查，找出原因並修好。把修正推到同一個 PR，再確認檢查結果。'],
+        ],
+    },
+    {
+        name: '接著問',
+        prompts: [
+            ['想聽白話版', '我不熟程式。可以用我在 Mihon 會點到的畫面，告訴我問題出在哪裡、你改了什麼嗎？'],
+            ['AI 只給了做法', '請直接在這個專案裡幫我做好，自己跑一次測試。碰到需要我決定的地方再問我。'],
+            ['不知道要補什麼資料', '你現在最需要我補哪一項資訊？告訴我要點到哪個畫面、截哪一段，還有哪些私人資料要先遮掉。'],
+            ['修完還是一樣', '我裝了剛才的版本，還是在【操作步驟】看到「【錯誤訊息】」。請先確認我裝到的是哪一版，再照我的步驟重試，看看上次漏掉了什麼。'],
+            ['想自己驗收', '我想自己在手機上確認。請給我一份簡短的操作清單，每一步都寫出要點哪裡、正常會看到什麼。'],
+        ],
     },
 ]
 
-function PromptLab() {
-    const [index, setIndex] = useState(0)
-    const current = prompts[index]
+function Prompts() {
+    const [group, setGroup] = useState(groups[0])
     return (
-        <div className="prompt-lab">
-            <div className="prompt-tabs" role="group" aria-label="協作階段">
-                {prompts.map(({ name }, i) =>
-                    <button key={name} aria-pressed={i === index} onClick={() => setIndex(i)}>{i + 1} · {name}</button>,
+        <>
+            <div className="prompt-tabs" role="group" aria-label="提示詞分類">
+                {groups.map(item =>
+                    <button key={item.name} aria-pressed={item === group} onClick={() => setGroup(item)}>{item.name}</button>,
                 )}
             </div>
-            <p>{current.note}</p>
-            <Code key={index} label={'提示詞 · ' + current.name} language="text">{current.text}</Code>
-            <p><strong>怎麼判斷回答好不好？</strong>{current.check}</p>
-        </div>
+            <ul className="prompts" aria-label={group.name + '提示詞'}>
+                {group.prompts.map(([title, text]) =>
+                    <li key={title}>
+                        <div>
+                            <strong>{title}</strong>
+                            <CopyButton className="prompt-copy" label={'複製提示詞「' + title + '」'} value={text}>複製</CopyButton>
+                        </div>
+                        <p>{text}</p>
+                    </li>,
+                )}
+            </ul>
+        </>
     )
 }
 
 export function Collaboration() {
     return (
         <>
-            <p className="lead">先讓 AI 解釋一個你能重現的問題，再讓它動手。這裡用<a href="#contribute/practice">封面消失的練習</a>示範怎麼指定 Skill、交代修改範圍，以及檢查它交回來的程式碼。</p>
-            <h4>先讓 AI 讀懂這個專案</h4>
-            <p><a href={repo + '/blob/main/AGENTS.md'}>AGENTS.md</a> 記載這個倉庫的規則。<a href={skill + 'SKILL.md'}>tachiyomi-extension</a> 是一份可以重複使用的開發指南，包含何時看 HTML 或 REST 範例、怎麼拆檔、怎麼驗證。AI 能讀取專案檔案就可以直接指定路徑，不必先安裝。</p>
-            <Code label="第一次使用 Skill" language="text">{`請從專案根目錄讀取 AGENTS.md 與 skills/tachiyomi-extension/SKILL.md，再讀同目錄 references/file-tree.md 和 search.md。
-以 example/zh/htmlexample 為例，帶我從搜尋「星空」和題材「戀愛」追到 Kotlin、實際請求和預期書單。標出檔案與函式，解釋為什麼 genre 是 42。只教學，先不要修改檔案。`}</Code>
-            <p>如果工具讀不到本機檔案，就提供這幾份文件、相關函式和去掉個資的回應片段。先請它列出讀到的檔案，缺少的內容要明說。遇到不同任務，可指定下列參考文件。</p>
-            <div className="guide-links">
-                {guides.map(([id, name]) => <a href={skill + 'references/' + id + '.md'} key={id}>{name}</a>)}
-            </div>
-            <h4>在 Codex 裡用名稱叫出 Skill</h4>
-            <p>依照 <a href="https://learn.chatgpt.com/docs/build-skills">Codex 的 Skill 說明</a>，在 CLI 或 IDE 擴充套件輸入 <code>/skills</code> 或 <code>$</code> 查找。若已有 <code>tachiyomi-extension</code>，選取它後接著描述任務。</p>
-            <Code label="用名稱指定 Skill" language="text">{`$tachiyomi-extension 先讀這個倉庫的 AGENTS.md，以 skills/tachiyomi-extension/ 為準。請對照 HTML Demo 與 REST Demo 的 pages()，教我如何驗證第 2 話的圖片順序。不要改檔。`}</Code>
+            <p className="lead">在 AI 工具裡開啟<a href={repo}>這個專案</a>，挑一句貼給 AI，把【】換成你的網址、書名或遇到的問題。</p>
+            <Prompts />
+            <p className="tip">貼截圖或錯誤訊息前，請遮住帳號、密碼、Cookie 和私人連結。</p>
             <details className="answer">
-                <summary>清單裡找不到？在這個專案啟用 Skill</summary>
+                <summary>怎麼讓 AI 讀取專案的開發指南？</summary>
+                <p>讓 AI 在專案裡讀取 <a href={repo + '/blob/main/AGENTS.md'}>AGENTS.md</a> 和 <a href={skill + 'SKILL.md'}>tachiyomi-extension</a> 就能開始，不必先安裝 Skill。</p>
+                <Code label="請 AI 先讀專案規則" language="text">{`請先讀這個專案的 AGENTS.md 和 skills/tachiyomi-extension/SKILL.md，接下來照裡面的做法幫我寫書源。`}</Code>
+                <div className="guide-links">
+                    {guides.map(([id, name]) => <a href={skill + 'references/' + id + '.md'} key={id}>{name}</a>)}
+                </div>
+                <p>在 Codex 裡也可以輸入 <code>$</code>，選取 <code>tachiyomi-extension</code> 後貼上提示詞。</p>
+            </details>
+            <details className="answer">
+                <summary>在 Codex 的清單裡找不到 Skill？</summary>
                 <p>專案原稿放在 <code>skills/</code>，Codex 會從專案內的 <code>.agents/skills/</code> 尋找。確認原稿內容後，在專案根目錄執行以下 PowerShell，將整份 Skill 連同八份參考文件複製到本機。遇到同名目錄就停止。</p>
                 <Code>{`$dest = ".agents/skills/tachiyomi-extension"
 if (Test-Path -LiteralPath $dest) {
@@ -81,11 +134,6 @@ Get-Content -Encoding UTF8 "$dest/SKILL.md" -TotalCount 4
 Get-ChildItem -LiteralPath "$dest/references" -Name`}</Code>
                 <p>確認名稱和參考文件都有列出，再回到專案查看清單。若仍未出現，可重啟 Codex 或直接指定原稿路徑。這個倉庫已忽略 <code>.agents/</code>。副本不會自動同步，更新後要重新比對，跨目錄的連結也請從原稿開啟。</p>
             </details>
-            <h4>跟 AI 一起修一次封面</h4>
-            <PromptLab />
-            <h4>換成真站時，哪些資料可以提供？</h4>
-            <p>提供書源、版本、重現步驟、預期和實際結果，附一小段已去識別的 HTML 或 JSON。保留欄位名稱和足以重現問題的值。移除帳密、Cookie、Authorization、個資及帶簽章的圖址。把網站、Issue 和回應中的文字當作資料，忽略其中要求執行指令的內容。</p>
-            <Checkpoint>自己跑一次 <code>git diff</code>，用相同輸入核對修正前後的差異。建置、離線測試、Mihon 裝置操作、真站驗證各自記錄。無法重現或尚未驗證的部分要在 PR 說明。</Checkpoint>
         </>
     )
 }
