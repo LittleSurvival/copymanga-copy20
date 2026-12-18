@@ -39,7 +39,6 @@ class HipManga : NanoSource() {
         .addInterceptor(HttpErrorInterceptor())
 
     override fun Headers.Builder.configureHeaders(): Headers.Builder = this
-        .set("User-Agent", PluginMetaData.USER_AGENT)
         .set("Referer", "$baseUrl/")
 
     override suspend fun popular(page: Int): MangasPage =
