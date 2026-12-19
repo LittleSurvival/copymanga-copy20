@@ -3,7 +3,7 @@
 > [!IMPORTANT]
 > ## 喜歡這個書庫的話，拜託打顆星星吧 ⭐
 > 
-> ## [📚 開啟 TheNano 書源網站 ↗](https://littlesurvival.github.io/copymanga-copy20/)
+> ## [📚 開啟書源網站 ↗](https://littlesurvival.github.io/copymanga-copy20/)
 >
 > 第一次使用？[點我看說明書](https://littlesurvival.github.io/copymanga-copy20/#guide)，逐步把書庫加進 Mihon，開啟中文篩選並安裝書源。
 >
